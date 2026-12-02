@@ -1,0 +1,73 @@
+
+[
+  {
+    "canonical_symptom_id": "SYM_001",
+    "symptom_group_id": "SYM_001",
+    "common_name_vi": "Ho",
+    "matching_terms": ["ho", "bị ho", "đang ho"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_002",
+    "symptom_group_id": "SYM_002",
+    "common_name_vi": "Khó thở",
+    "matching_terms": ["khó thở", "thở khó"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_011",
+    "symptom_group_id": "SYM_011",
+    "common_name_vi": "Đau đầu",
+    "matching_terms": ["đau đầu", "nhức đầu"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_016",
+    "symptom_group_id": "SYM_016",
+    "common_name_vi": "Sốt",
+    "matching_terms": ["sốt", "bị sốt", "đang sốt"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_017",
+    "symptom_group_id": "SYM_017",
+    "common_name_vi": "Đau họng",
+    "matching_terms": ["đau họng", "rát họng"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_019",
+    "symptom_group_id": "SYM_019",
+    "common_name_vi": "Tiêu chảy",
+    "matching_terms": ["tiêu chảy", "đi ngoài phân lỏng"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_024",
+    "symptom_group_id": "SYM_024",
+    "common_name_vi": "Đau ngực",
+    "matching_terms": ["đau ngực"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_025",
+    "symptom_group_id": "SYM_025",
+    "common_name_vi": "Nghẹt mũi",
+    "matching_terms": ["nghẹt mũi", "tắc mũi"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_037",
+    "symptom_group_id": "SYM_037",
+    "common_name_vi": "Buồn nôn",
+    "matching_terms": ["buồn nôn", "cảm giác muốn nôn"],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_053",
+    "symptom_group_id": "SYM_053",
+    "common_name_vi": "Sổ mũi",
+    "matching_terms": ["sổ mũi", "chảy nước mũi"],
+    "review_status": "pending"
+  }
+]
