@@ -128,6 +128,117 @@ class DiseaseSymptoms(Base):
     )
 
 
+class Evidence(Base):
+    __tablename__ = "evidence"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        autoincrement=True
+    )
+
+    evidence_code = Column(
+        String(50),
+        nullable=False,
+        unique=True
+    )
+
+    title = Column(
+        String(500),
+        nullable=True
+    )
+
+    organization = Column(
+        String(255),
+        nullable=True
+    )
+
+    url = Column(
+        String(1000),
+        nullable=True
+    )
+
+    publication_year = Column(
+        Integer,
+        nullable=True
+    )
+
+    evidence_type = Column(
+        String(100),
+        nullable=True
+    )
+
+    verification_status = Column(
+        String(30),
+        nullable=False,
+        default="pending"
+    )
+
+    notes = Column(
+        Text,
+        nullable=True
+    )
+
+class SymptomEvidence(Base):
+
+    __tablename__ = "symptom_evidence"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        autoincrement=True
+    )
+
+    symptom_id = Column(
+        Integer,
+        ForeignKey("symptoms.id"),
+        nullable=False
+    )
+
+    evidence_id = Column(
+        Integer,
+        ForeignKey("evidence.id"),
+        nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "symptom_id",
+            "evidence_id",
+            name="unique_symptom_evidence"
+        ),
+    )
+
+
+class DiseaseSymptomEvidence(Base):
+    __tablename__ = "disease_symptom_evidence"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        autoincrement=True
+    )
+
+    disease_symptom_id = Column(
+        Integer,
+        ForeignKey("disease_symptoms.id"),
+        nullable=False
+    )
+
+    evidence_id = Column(
+        Integer,
+        ForeignKey("evidence.id"),
+        nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "disease_symptom_id",
+            "evidence_id",
+            name="unique_disease_symptom_evidence"
+        ),
+    )
+
 # ==========================================
 # 5. PREVENTION
 # ==========================================

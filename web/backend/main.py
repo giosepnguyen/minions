@@ -21,7 +21,15 @@ from sqlalchemy.orm import Session
 
 from database import engine, get_db
 import models
-
+from services.gemini_service import generate_healthguide_response
+from services.candidate_disease_service import (
+    build_candidate_diseases,
+    get_mapping_coverage,
+)
+from services.evidence_service import (
+    get_evidence_by_symptom,
+    get_evidence_by_disease_symptom,
+)
 
 # =========================================================
 # 1. APP CONFIGURATION
@@ -66,6 +74,15 @@ def load_mock_json(filename: str) -> Dict[str, Any]:
 # =========================================================
 # 2. REQUEST / RESPONSE SCHEMAS
 # =========================================================
+
+class EvidenceUpdate(BaseModel):
+    title: Optional[str] = None
+    organization: Optional[str] = None
+    url: Optional[str] = None
+    publication_year: Optional[int] = None
+    evidence_type: Optional[str] = None
+    verification_status: Optional[str] = None
+    notes: Optional[str] = None
 
 class UserContext(BaseModel):
     userId: str
@@ -739,6 +756,201 @@ def evaluate_mock_assessment(
     return result
 
 
+def convert_gemini_response(
+    session_id: str,
+    ai_result: dict,
+    candidate_diseases: list,
+) -> dict:
+    status = ai_result.get("status")
+
+    urgency_map = {
+        "Low": "LOW",
+        "Moderate": "MEDIUM",
+        "High": "HIGH",
+        "Emergency": "CRITICAL",
+    }
+
+    urgency = urgency_map.get(
+        ai_result.get("urgency_level"),
+        "MEDIUM",
+    )
+
+    if status == "IN_PROGRESS":
+        questions = ai_result.get("follow_up_questions", [])
+
+        if not isinstance(questions, list) or not questions:
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini không trả về câu hỏi hợp lệ.",
+            )
+
+        question = str(questions[0]).strip()
+
+        if not question:
+            raise HTTPException(
+                status_code=502,
+                detail="Câu hỏi Gemini bị trống.",
+            )
+
+        return {
+            "sessionId": session_id,
+            "status": "NEEDS_CLARIFICATION",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "QUESTION",
+                "question": {
+                    "id": "q_gemini",
+                    "prompt": question,
+                    "inputType": "TEXT",
+                    "options": None,
+                },
+                "assessmentResult": None,
+            },
+        }
+
+    if status == "COMPLETED":
+        assessment = ai_result.get("assessment_result", {})
+
+        if not isinstance(assessment, dict):
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini trả về assessment_result không hợp lệ.",
+            )
+
+        allowed_names = {
+            item["disease_name"]
+            for item in candidate_diseases
+        }
+
+        suspected = assessment.get("suspected_condition", [])
+
+        if not isinstance(suspected, list):
+            suspected = []
+
+        suspected = [
+            name for name in suspected
+            if isinstance(name, str) and name in allowed_names
+        ][:2]
+
+        explanation_parts = [
+            assessment.get("reasoning", ""),
+            assessment.get("disease_overview", ""),
+            assessment.get("uncertainty_disclaimer", ""),
+        ]
+
+        explanation = "\n\n".join(
+            str(part).strip()
+            for part in explanation_parts
+            if part
+        )
+
+        next_steps = assessment.get("next_steps", [])
+
+        if isinstance(next_steps, str):
+            next_steps = [next_steps]
+
+        if not isinstance(next_steps, list):
+            next_steps = []
+
+        return {
+            "sessionId": session_id,
+            "status": "COMPLETED",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "RESULT",
+                "question": None,
+                "assessmentResult": {
+                    "triageLevel": urgency,
+                    "possibleConditions": suspected,
+                    "explanation": explanation,
+                    "supportingFactors": [],
+                    "recommendations": next_steps,
+                    "warningSigns": [],
+                    "emergencyFacilities": [],
+                },
+            },
+        }
+
+    if status == "EMERGENCY_OVERRIDE":
+        return {
+            "sessionId": session_id,
+            "status": "EMERGENCY_REDIRECTIONS",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "RESULT",
+                "question": None,
+                "assessmentResult": {
+                    "triageLevel": "CRITICAL",
+                    "possibleConditions": [],
+                    "explanation": ai_result.get(
+                        "emergency_message", ""
+                    ),
+                    "supportingFactors": [],
+                    "recommendations": [
+                        ai_result.get("recommended_action", "")
+                    ],
+                    "warningSigns": [],
+                    "emergencyFacilities": [],
+                },
+            },
+        }
+
+    raise HTTPException(
+        status_code=502,
+        detail="Gemini trả về status không được hỗ trợ.",
+    )
+
+def extract_confirmed_symptoms(db, conversation_history):
+    """
+    Trích xuất triệu chứng đau khớp từ câu trả lời
+    của người dùng và đối chiếu với database.
+    """
+
+    confirmed_ids = set()
+
+    for message in conversation_history:
+        if message.role != "user":
+            continue
+
+        content = (message.content or "").lower().strip()
+
+        # Các cách diễn đạt đau đầu gối
+        knee_pain_phrases = [
+            "đau đầu gối",
+            "đau ở đầu gối",
+            "đau khớp gối",
+            "đau ở khớp gối",
+        ]
+
+        # Các cách diễn đạt phủ định
+        negative_phrases = [
+            "không đau đầu gối",
+            "không bị đau đầu gối",
+            "không đau ở đầu gối",
+            "không đau khớp gối",
+            "không bị đau khớp gối",
+        ]
+
+        has_knee_pain = any(
+            phrase in content for phrase in knee_pain_phrases
+        )
+
+        has_negation = any(
+            phrase in content for phrase in negative_phrases
+        )
+
+        if has_knee_pain and not has_negation:
+            confirmed_ids.add(109)
+
+    if not confirmed_ids:
+        return []
+
+    return (
+        db.query(models.Symptoms)
+        .filter(models.Symptoms.id.in_(confirmed_ids))
+        .all()
+    )
+
 @app.post(
     "/api/v1/assessment/evaluate",
     response_model=AIAssessmentOutput,
@@ -748,20 +960,115 @@ def evaluate_health_assessment(
     db: Session = Depends(get_db),
 ):
     """
-    Main Health Check endpoint called by the current Frontend.
-
-    The request/response field names are kept compatible with index.html.
+    Main Health Check endpoint using Gemini.
+    Keeps the existing Frontend API contract.
     """
-    symptom_ids = data.userContext.primarySymptoms
-    selected_symptoms = get_symptoms_by_ids(db, symptom_ids)
+
+    selected_symptoms = extract_confirmed_symptoms(
+        db,
+        data.conversationHistory
+    )
+    print("========== SELECTED SYMPTOMS ==========")
+    print(selected_symptoms)
+
+    print("CONFIRMED SYMPTOMS:", [
+    {
+        "id": s.id,
+        "name": s.name,
+        "name_vi": s.name_vi
+    }
+    for s in selected_symptoms
+])
+
     symptom_context = build_symptom_context(selected_symptoms)
 
-    result = mock_ai_assessment(
+    gemini_input = build_gemini_input(
         data,
-        symptom_context["clinical_context"],
+        selected_symptoms,
+        symptom_context,
+        db
     )
-    persist_conversation_history(db, data.sessionId, data.conversationHistory)
+
+    candidate_diseases = gemini_input["candidate_diseases_db"]
+    print("CANDIDATE DISEASES:", candidate_diseases)
+
+    try:
+        ai_result = generate_healthguide_response(gemini_input)
+
+        print("\n========== MAPPING COVERAGE ==========")
+        print(gemini_input.get("mapping_coverage"))
+
+        print("\n========== GEMINI RAW RESPONSE ==========")
+        print(ai_result)
+    except Exception as exc:
+        print(f"Gemini service error: {exc}")
+        raise HTTPException(
+            status_code=503,
+            detail="AI service is temporarily unavailable."
+        ) from exc
+
+    result = convert_gemini_response(
+        data.sessionId,
+        ai_result,
+        candidate_diseases
+    )
+
+    persist_conversation_history(
+        db,
+        data.sessionId,
+        data.conversationHistory
+    )
+
     return result
+
+
+def build_gemini_input(data, selected_symptoms, symptom_context, db):
+    candidate_diseases = build_candidate_diseases(
+        db,
+        selected_symptoms,
+    )
+
+    mapping_coverage = get_mapping_coverage(
+        db,
+        selected_symptoms,
+    )
+
+    conversation_history = [
+        {
+            "role": message.role,
+            "content": message.content.strip(),
+            "timestamp": message.timestamp,
+        }
+        for message in data.conversationHistory
+        if message.content
+        and message.content.strip()
+        and message.role in ("user", "assistant")
+    ]
+
+    return {
+        "user_context": {
+            "user_id": data.userContext.userId,
+            "age": data.userContext.age,
+            "gender": data.userContext.gender,
+            "patient_location": data.userContext.patientLocation,
+        },
+        "selected_symptoms": [
+            {
+                "id": symptom.id,
+                "name": symptom.name,
+                "name_vi": symptom.name_vi,
+            }
+            for symptom in selected_symptoms
+        ],
+        "clinical_context": symptom_context["clinical_context"],
+        "candidate_diseases_db": candidate_diseases,
+        "mapping_coverage": mapping_coverage,
+        "conversation_history": conversation_history,
+        "emergency_screening": {
+            "status": "not_implemented"
+        },
+        "verified_facilities": [],
+    }
 
 
 # =========================================================
@@ -884,7 +1191,97 @@ def get_diseases_by_symptoms(
     ]
 
 
+@app.get("/api/evidence/symptom/{symptom_id}")
+def get_symptom_evidence(
+    symptom_id: int,
+    db: Session = Depends(get_db),
+):
+    symptom = db.query(models.Symptoms).filter(
+        models.Symptoms.id == symptom_id
+    ).first()
 
+    if not symptom:
+        raise HTTPException(
+            status_code=404,
+            detail="Symptom not found",
+        )
+
+    return get_evidence_by_symptom(db, symptom_id)
+
+
+@app.get("/api/evidence/disease-symptom/{mapping_id}")
+def get_disease_symptom_evidence(
+    mapping_id: int,
+    db: Session = Depends(get_db),
+):
+    mapping = db.query(models.DiseaseSymptoms).filter(
+        models.DiseaseSymptoms.id == mapping_id
+    ).first()
+
+    if not mapping:
+        raise HTTPException(
+            status_code=404,
+            detail="Disease-symptom mapping not found",
+        )
+
+    return get_evidence_by_disease_symptom(db, mapping_id)
+
+@app.put("/api/evidence/{evidence_id}")
+def update_evidence(
+    evidence_id: int,
+    data: EvidenceUpdate,
+    db: Session = Depends(get_db),
+):
+    evidence = db.query(models.Evidence).filter(
+        models.Evidence.id == evidence_id
+    ).first()
+
+    if not evidence:
+        raise HTTPException(
+            status_code=404,
+            detail="Evidence not found",
+        )
+
+    allowed_statuses = ["pending", "verified", "rejected"]
+
+    update_data = data.model_dump(exclude_unset=True)
+
+    if (
+        "verification_status" in update_data
+        and update_data["verification_status"] not in allowed_statuses
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid verification_status",
+        )
+
+    for field, value in update_data.items():
+        setattr(evidence, field, value)
+
+    try:
+        db.commit()
+        db.refresh(evidence)
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to update evidence",
+        )
+
+    return {
+        "message": "Evidence updated successfully",
+        "data": {
+            "id": evidence.id,
+            "evidence_code": evidence.evidence_code,
+            "title": evidence.title,
+            "organization": evidence.organization,
+            "url": evidence.url,
+            "publication_year": evidence.publication_year,
+            "evidence_type": evidence.evidence_type,
+            "verification_status": evidence.verification_status,
+            "notes": evidence.notes,
+        },
+    }
 
 
 # =========================================================
@@ -1499,7 +1896,81 @@ def get_diseases_by_chat(
         ),
     }
 
+@app.get("/api/evidence")
+def get_all_evidence(
+    verification_status: Optional[str] = Query(None),
+    evidence_code: Optional[str] = Query(None),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.Evidence)
 
+    if verification_status:
+        query = query.filter(
+            models.Evidence.verification_status == verification_status
+        )
+
+    if evidence_code:
+        query = query.filter(
+            models.Evidence.evidence_code.ilike(f"%{evidence_code}%")
+        )
+
+    total = query.count()
+
+    results = (
+        query.order_by(models.Evidence.id.asc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "data": [
+            {
+                "id": item.id,
+                "evidence_code": item.evidence_code,
+                "title": item.title,
+                "organization": item.organization,
+                "url": item.url,
+                "publication_year": item.publication_year,
+                "evidence_type": item.evidence_type,
+                "verification_status": item.verification_status,
+                "notes": item.notes,
+            }
+            for item in results
+        ],
+    }
+
+@app.get("/api/evidence/{evidence_id}")
+def get_evidence_detail(
+    evidence_id: int,
+    db: Session = Depends(get_db),
+):
+    evidence = db.query(models.Evidence).filter(
+        models.Evidence.id == evidence_id
+    ).first()
+
+    if not evidence:
+        raise HTTPException(
+            status_code=404,
+            detail="Evidence not found",
+        )
+
+    return {
+        "id": evidence.id,
+        "evidence_code": evidence.evidence_code,
+        "title": evidence.title,
+        "organization": evidence.organization,
+        "url": evidence.url,
+        "publication_year": evidence.publication_year,
+        "evidence_type": evidence.evidence_type,
+        "verification_status": evidence.verification_status,
+        "notes": evidence.notes,
+    }
 
 # =========================================================
 # 11. CORS

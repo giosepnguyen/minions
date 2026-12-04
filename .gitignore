@@ -1,8 +1,29 @@
-web/backend/venv/
-web/backend/.env
+
+# Python
 __pycache__/
-*.pyc
-web.zip
-*database- minions.drawio.bkp.env
+*.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+.venv/
+web/backend/venv/
+
+# Environment variables and secrets
+.env
 .env.*
 !.env.example
+web/backend/.env
+
+# Database backups and local databases
+*.sql
+*.sqlite
+*.db
+*database- minions.drawio.bkp
+
+# Temporary files
+*.bkp
+*.log
+
+# Generated archives
+web.zip
