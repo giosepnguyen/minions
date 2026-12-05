@@ -1,27 +1,56 @@
-from fastapi import FastAPI, Depends, HTTPException
+"""
+HealthGuide FastAPI backend.
+
+This file keeps the existing API routes and mock Health Check flow.
+It does not create or migrate database tables. Chat persistence and the
+Hybrid Context Manager can be added in a later, schema-aware change.
+"""
+
 import json
 import re
+import unicodedata
 from pathlib import Path
-from pydantic import BaseModel
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
+
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+from pydantic import BaseModel, Field
 from sqlalchemy import func, text
-from database import get_db, engine
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from database import engine, get_db
 import models
+from services.gemini_service import generate_healthguide_response
+from services.candidate_disease_service import (
+    build_candidate_diseases,
+    get_mapping_coverage,
+)
+from services.evidence_service import (
+    get_evidence_by_symptom,
+    get_evidence_by_disease_symptom,
+)
 
-app = FastAPI()
+# =========================================================
+# 1. APP CONFIGURATION
+# =========================================================
 
-# JSON mock files are stored in ./mock_data relative to this main.py.
+app = FastAPI(
+    title="HealthGuide API",
+    version="1.0.0",
+    description="Backend API for HealthGuide.",
+)
+
 MOCK_DATA_DIR = Path(__file__).resolve().parent / "mock_data"
 
 
-def load_mock_json(filename: str) -> dict:
-    """Load a mock response from the mock_data directory."""
+def load_mock_json(filename: str) -> Dict[str, Any]:
+    """Load a JSON file from backend/mock_data."""
     file_path = MOCK_DATA_DIR / filename
+
     try:
         with file_path.open("r", encoding="utf-8") as file:
-            return json.load(file)
+            data = json.load(file)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=500,
@@ -32,34 +61,65 @@ def load_mock_json(filename: str) -> dict:
             status_code=500,
             detail=f"Mock JSON file is invalid: {filename}",
         ) from exc
+
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=500,
+            detail=f"Mock JSON must contain an object: {filename}",
+        )
+
+    return data
+
+
 # =========================================================
-# 1. DATA MODELS
+# 2. REQUEST / RESPONSE SCHEMAS
 # =========================================================
+
+class EvidenceUpdate(BaseModel):
+    title: Optional[str] = None
+    organization: Optional[str] = None
+    url: Optional[str] = None
+    publication_year: Optional[int] = None
+    evidence_type: Optional[str] = None
+    verification_status: Optional[str] = None
+    notes: Optional[str] = None
+
 class UserContext(BaseModel):
     userId: str
-    # Tuổi không bắt buộc: người dùng có thể bắt đầu Health Check mà không cần Profile.
     age: Optional[int] = None
     gender: Optional[str] = None
-    primarySymptoms: List[str]
-    patientLocation: Optional[dict] = None
+    primarySymptoms: List[str] = Field(default_factory=list)
+    patientLocation: Optional[Dict[str, Any]] = None
+
+
 class ConversationMessage(BaseModel):
     role: str
     content: str
-    timestamp: str
+    timestamp: Optional[str] = None
+
+
 class AIAssessmentInput(BaseModel):
     sessionId: str
     userContext: UserContext
-    conversationHistory: List[ConversationMessage]
+    conversationHistory: List[ConversationMessage] = Field(
+        default_factory=list
+    )
+
+
 class Question(BaseModel):
     id: str
     prompt: str
     inputType: str
     options: Optional[List[str]] = None
+
+
 class EmergencyFacility(BaseModel):
     name: str
     address: str
     phone: str
     distanceKm: float
+
+
 class AssessmentResult(BaseModel):
     triageLevel: Optional[str] = None
     possibleConditions: Optional[List[str]] = None
@@ -68,18 +128,25 @@ class AssessmentResult(BaseModel):
     recommendations: Optional[List[str]] = None
     warningSigns: Optional[List[str]] = None
     emergencyFacilities: Optional[List[EmergencyFacility]] = None
+
+
 class NextAction(BaseModel):
     type: str
     question: Optional[Question] = None
     assessmentResult: Optional[AssessmentResult] = None
+
+
 class AIAssessmentOutput(BaseModel):
     sessionId: str
     status: str
     confidenceScore: float
     nextAction: NextAction
+
+
 # =========================================================
-# 2. QUESTION DEFINITIONS
+# 3. ASSESSMENT QUESTION DEFINITIONS
 # =========================================================
+
 DURATION_QUESTION = {
     "id": "q_duration",
     "prompt": "Bạn đã có các triệu chứng này bao lâu rồi?",
@@ -91,6 +158,7 @@ DURATION_QUESTION = {
         "Hơn 1 tuần",
     ],
 }
+
 SEVERITY_QUESTION = {
     "id": "q_severity",
     "prompt": "Mức độ triệu chứng của bạn như thế nào?",
@@ -114,19 +182,23 @@ ASSOCIATED_SYMPTOMS_QUESTION = {
         "Không có triệu chứng nào trên",
     ],
 }
+
 ASSESSMENT_QUESTIONS = [
     DURATION_QUESTION,
     SEVERITY_QUESTION,
     ASSOCIATED_SYMPTOMS_QUESTION,
 ]
+
+
 # =========================================================
-# 3. RESPONSE HELPERS
+# 4. COMMON RESPONSE HELPERS
 # =========================================================
+
 def question_response(
     session_id: str,
-    question: dict,
-    confidence: float,
-) -> dict:
+    question: Dict[str, Any],
+    confidence: float = 0.45,
+) -> Dict[str, Any]:
     return {
         "sessionId": session_id,
         "status": "NEEDS_CLARIFICATION",
@@ -139,23 +211,34 @@ def question_response(
     }
 
 
-def completed_response(session_id: str, answers: dict):
-    mock = load_mock_json("mock_completed.json")
+def completed_response(
+    session_id: str,
+    answers: Dict[str, str],
+) -> Dict[str, Any]:
+    """
+    Return the existing mock completion payload.
 
+    This is demonstration data, not a real medical diagnosis or validated
+    clinical triage result.
+    """
+    mock = load_mock_json("mock_completed.json")
     assessment = mock.get("assessment_result", {})
 
     suspected_condition = assessment.get("suspected_condition")
     reasoning = assessment.get("reasoning")
     disease_overview = assessment.get("disease_overview")
-    next_steps = assessment.get("next_steps", [])
+    next_steps = assessment.get("next_steps") or []
 
     supporting_factors = []
-
     if disease_overview:
-        supporting_factors.append(disease_overview)
+        supporting_factors.append(str(disease_overview))
 
-    for key, answer in answers.items():
-        supporting_factors.append(f"{key}: {answer}")
+    for question in ASSESSMENT_QUESTIONS:
+        question_id = question["id"]
+        if question_id in answers:
+            supporting_factors.append(
+                f'{question["prompt"]} {answers[question_id]}'
+            )
 
     return {
         "sessionId": session_id,
@@ -179,26 +262,25 @@ def completed_response(session_id: str, answers: dict):
     }
 
 
+def emergency_response(session_id: str) -> Dict[str, Any]:
+    """
+    Return the project's existing mock emergency response.
 
-
-def emergency_response(session_id: str):
+    The keyword check that leads here is only a simple demo rule. It must not
+    be treated as a clinically validated emergency detector.
+    """
     mock = load_mock_json("mock_emergency.json")
 
-    # Lấy đúng các trường từ mock_emergency.json
     emergency_message = mock.get(
         "emergency_message",
-        "Bạn có dấu hiệu cần được hỗ trợ y tế khẩn cấp."
+        "Bạn có dấu hiệu cần được hỗ trợ y tế khẩn cấp.",
     )
-
     recommended_action = mock.get("recommended_action", "")
 
-    # Chuyển danh sách cơ sở cấp cứu sang format của API
     emergency_facilities = []
-
     for facility in mock.get("emergency_facilities", []):
         distance_text = str(facility.get("distance", "0"))
         match = re.search(r"([0-9]+(?:\.[0-9]+)?)", distance_text)
-
         distance_km = float(match.group(1)) if match else 0.0
 
         emergency_facilities.append({
@@ -229,57 +311,312 @@ def emergency_response(session_id: str):
         },
     }
 
-# =========================================================
-# 4. CONVERSATION HISTORY HELPERS
-# =========================================================
-def identify_question(prompt: str):
-    normalized_prompt = prompt.strip().lower()
 
-    print("DEBUG prompt cần nhận diện:", repr(normalized_prompt))
+# =========================================================
+# 5. DATABASE / SYMPTOM HELPERS
+# =========================================================
+
+def get_symptoms_by_ids(
+    db: Session,
+    symptom_ids: List[str],
+) -> List[models.Symptoms]:
+    """
+    Find symptoms by either:
+      - symptoms.id (database primary key), or
+      - symptom_data["symptom_id"] (dataset identifier).
+
+    Frontend should send one of these identifiers. A body-region label is not
+    automatically assumed to be a symptom ID.
+    """
+    normalized_ids = {
+        str(value).strip()
+        for value in symptom_ids
+        if value is not None and str(value).strip()
+    }
+
+    if not normalized_ids:
+        return []
+
+    all_symptoms = db.query(models.Symptoms).all()
+    selected = []
+
+    for symptom in all_symptoms:
+        symptom_data = symptom.symptom_data or {}
+
+        database_id = str(symptom.id)
+        dataset_id = symptom_data.get("symptom_id")
+        dataset_id = str(dataset_id).strip() if dataset_id is not None else ""
+
+        if database_id in normalized_ids or dataset_id in normalized_ids:
+            selected.append(symptom)
+
+    return selected
+
+
+def build_symptom_context(
+    symptoms: List[models.Symptoms],
+) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Convert symptom rows into the clinical_context and metadata structures
+    already expected by the project's mock assessment logic.
+    """
+    clinical_context = []
+    metadata = []
+
+    for symptom in symptoms:
+        data = symptom.symptom_data or {}
+        severity_question = data.get("severity_question") or {}
+
+        severity_variants = []
+        for variant in data.get("severity_variants") or []:
+            clinical = variant.get("clinical") or {}
+            severity_variants.append({
+                "severity": variant.get("severity"),
+                "clinical": clinical,
+            })
+
+        clinical_context.append({
+            "symptom_id": data.get("symptom_id"),
+            "name": symptom.name,
+            "name_vi": symptom.name_vi,
+            "standard_name": data.get("standard_name"),
+            "common_name_vi": data.get("common_name_vi"),
+            "body_region": data.get("body_region"),
+            "question": data.get("question"),
+            "severity_question": {
+                "text_vi": severity_question.get("text_vi"),
+                "allow_other": severity_question.get("allow_other"),
+                "answer_type": severity_question.get("answer_type"),
+                "other_label_vi": severity_question.get("other_label_vi"),
+                "answer_options": [
+                    {
+                        "value": option.get("value"),
+                        "label_vi": option.get("label_vi"),
+                    }
+                    for option in severity_question.get("answer_options") or []
+                ],
+            },
+            "severity_variants": severity_variants,
+        })
+
+        symptom_metadata = {
+            "symptom_id": data.get("symptom_id"),
+            "source_pending": data.get("source_pending"),
+            "image": data.get("image"),
+            "severity_question_metadata": {
+                "answer_options": [],
+            },
+            "severity_metadata": [],
+        }
+
+        for option in severity_question.get("answer_options") or []:
+            symptom_metadata["severity_question_metadata"][
+                "answer_options"
+            ].append({
+                "value": option.get("value"),
+                "related_disease_ids": (
+                    option.get("related_disease_ids") or []
+                ),
+            })
+
+        for variant in data.get("severity_variants") or []:
+            clinical = variant.get("clinical") or {}
+            evidence_ids = []
+            source_status = []
+
+            for factor in clinical.get("relieving_factors") or []:
+                evidence_ids.extend(factor.get("evidence_id") or [])
+                source_status.append({
+                    "type": factor.get("type"),
+                    "level": factor.get("level"),
+                    "source_pending": factor.get("source_pending"),
+                })
+
+            symptom_metadata["severity_metadata"].append({
+                "severity": variant.get("severity"),
+                "evidence_id": list(dict.fromkeys(evidence_ids)),
+                "source_status": source_status,
+            })
+
+        metadata.append(symptom_metadata)
+
+    return {
+        "clinical_context": clinical_context,
+        "metadata": metadata,
+    }
+
+
+# =========================================================
+# 6. CONVERSATION HISTORY HELPERS
+# =========================================================
+
+def identify_question(prompt: str) -> Optional[int]:
+    """Return the index of a known assessment question, if matched."""
+    normalized_prompt = " ".join((prompt or "").strip().lower().split())
+
     for index, question in enumerate(ASSESSMENT_QUESTIONS):
-        expected = question["prompt"].strip().lower()
-        print("DEBUG expected:", repr(expected))
-
-        if expected in normalized_prompt:
+        expected = " ".join(question["prompt"].strip().lower().split())
+        if expected and expected in normalized_prompt:
             return index
 
     return None
-def collect_question_answers(history: list) -> dict:
+
+
+def collect_question_answers(
+    history: List[ConversationMessage],
+) -> Dict[str, str]:
     """
-    Thu thập câu trả lời gắn với từng câu hỏi.
-    Mỗi câu trả lời được xác định bằng message user xuất hiện
-    sau câu hỏi assistant tương ứng và trước câu hỏi assistant
-    tiếp theo.
+    Match each known assistant question with the next non-empty user message
+    before the next assistant message.
     """
-    answers = {}
+    answers: Dict[str, str] = {}
+
     for index, message in enumerate(history):
         if message.role.lower() != "assistant":
             continue
+
         question_index = identify_question(message.content)
         if question_index is None:
             continue
+
         question_id = ASSESSMENT_QUESTIONS[question_index]["id"]
-        # Tìm câu trả lời user kế tiếp trước khi assistant
-        # đưa ra một câu hỏi khác.
+
         for next_message in history[index + 1:]:
             role = next_message.role.lower()
+
             if role == "assistant":
                 break
+
             if role == "user" and next_message.content.strip():
                 answers[question_id] = next_message.content.strip()
                 break
+
     return answers
+
+
+def get_latest_assistant_question_index(
+    history: List[ConversationMessage],
+) -> Optional[int]:
+    """Find the latest assistant message that matches a known question."""
+    for message in reversed(history):
+        if message.role.lower() != "assistant":
+            continue
+
+        question_index = identify_question(message.content)
+        if question_index is not None:
+            return question_index
+
+    return None
+
+
+def persist_conversation_history(
+    db: Session,
+    session_id: str,
+    history: List[ConversationMessage],
+) -> int:
+    """
+    Persist completed assistant-question/user-answer pairs for known
+    assessment questions.
+
+    The Frontend sends the full conversation history on every request, so
+    existing (session_id, question, answer) pairs are checked before insert
+    to prevent ordinary repeated requests from creating duplicate rows.
+    """
+    completed_pairs = []
+
+    for index, message in enumerate(history):
+        if message.role.lower() != "assistant":
+            continue
+
+        if identify_question(message.content) is None:
+            continue
+
+        question = message.content.strip()
+        answer = None
+
+        for next_message in history[index + 1:]:
+            role = next_message.role.lower()
+
+            if role == "assistant":
+                break
+
+            if role == "user" and next_message.content.strip():
+                answer = next_message.content.strip()
+                break
+
+        if answer:
+            completed_pairs.append((question, answer))
+
+    if not completed_pairs:
+        return 0
+
+    try:
+        existing_rows = (
+            db.query(models.ChatHistory.question, models.ChatHistory.answer)
+            .filter(models.ChatHistory.session_id == session_id)
+            .all()
+        )
+
+        def normalize_pair(question: str, answer: str):
+            normalized_question = " ".join((question or "").split()).casefold()
+            normalized_answer = " ".join((answer or "").split()).casefold()
+            return normalized_question, normalized_answer
+
+        existing_pairs = {
+            normalize_pair(question, answer)
+            for question, answer in existing_rows
+        }
+
+        inserted_count = 0
+
+        for question, answer in completed_pairs:
+            pair_key = normalize_pair(question, answer)
+
+            if pair_key in existing_pairs:
+                continue
+
+            db.add(
+                models.ChatHistory(
+                    session_id=session_id,
+                    question=question,
+                    answer=answer,
+                )
+            )
+            existing_pairs.add(pair_key)
+            inserted_count += 1
+
+        if inserted_count:
+            db.commit()
+
+        return inserted_count
+
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not save conversation history.",
+        ) from exc
+
+
 # =========================================================
-# 5. MOCK AI ASSESSMENT
+# 7. MOCK ASSESSMENT ENGINE
 # =========================================================
-@app.post(
-    "/mock-ai/assessment",
-    response_model=AIAssessmentOutput,
-)
-def mock_ai_assessment(data: AIAssessmentInput):
+
+def mock_ai_assessment(
+    data: AIAssessmentInput,
+    clinical_context: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """
+    Run the existing question-based mock assessment.
+
+    This function is deliberately isolated from the API route so a future
+    Gemini/AI service can replace it without changing the route contract.
+    """
     session_id = data.sessionId
     history = data.conversationHistory
-    # Test case: AI service unavailable
+    clinical_context = clinical_context or []
+
+    # Existing test hooks used to verify API error handling.
     if session_id == "TEST_AI_SERVICE_ERROR":
         raise HTTPException(
             status_code=503,
@@ -288,7 +625,7 @@ def mock_ai_assessment(data: AIAssessmentInput):
                 "message": "AI service is temporarily unavailable",
             },
         )
-    # Test case: unexpected internal error
+
     if session_id == "TEST_INTERNAL_ERROR":
         raise HTTPException(
             status_code=500,
@@ -297,9 +634,8 @@ def mock_ai_assessment(data: AIAssessmentInput):
                 "message": "An unexpected error occurred",
             },
         )
-    # -----------------------------------------------------
-    # A. Emergency screening
-    # -----------------------------------------------------
+
+    # Simple demonstration-only emergency keyword screening.
     emergency_keywords = [
         "severe chest pain",
         "chest pain",
@@ -315,117 +651,1331 @@ def mock_ai_assessment(data: AIAssessmentInput):
         "mất ý thức",
         "bất tỉnh",
     ]
+
     user_messages = [
         message.content.strip()
         for message in history
-        if message.role.lower() == "user"
-        and message.content.strip()
+        if message.role.lower() == "user" and message.content.strip()
     ]
     user_text = " ".join(user_messages).lower()
-    symptoms = [
-        symptom.strip().lower()
-        for symptom in data.userContext.primarySymptoms
+
+    symptom_names = [
+        str(symptom.get("name") or "").strip().lower()
+        for symptom in clinical_context
     ]
-    has_emergency = any(
+
+    has_emergency_keyword = any(
         keyword in user_text
-        or any(keyword in symptom for symptom in symptoms)
+        or any(keyword in symptom_name for symptom_name in symptom_names)
         for keyword in emergency_keywords
     )
-    if has_emergency:
+
+    if has_emergency_keyword:
         return emergency_response(session_id)
-    # -----------------------------------------------------
-    # B. Identify the latest assistant question
-    # -----------------------------------------------------
-    last_assistant_index = None
-    for index in range(len(history) - 1, -1, -1):
-        if history[index].role.lower() == "assistant":
-            last_assistant_index = index
-            break
-    # No assessment question has been asked yet.
-    if last_assistant_index is None:
-        return question_response(
-            session_id,
-            DURATION_QUESTION,
-            0.45,
-        )
-    last_assistant_message = history[last_assistant_index]
-    current_question_index = identify_question(
-        last_assistant_message.content
-    )
-    print("DEBUG latest assistant:", repr(last_assistant_message.content))
-    print("DEBUG current_question_index:", current_question_index)
-    print("DEBUG answers:", collect_question_answers(history))
-    # Unexpected history: do not assume the assessment is complete.
-    if current_question_index is None:
-        return question_response(
-            session_id,
-            DURATION_QUESTION,
-            0.45,
-        )
-    # -----------------------------------------------------
-    # C. Check whether the current question has an answer
-    # -----------------------------------------------------
-    answers_after_last_question = [
-        message.content.strip()
-        for message in history[last_assistant_index + 1:]
-        if message.role.lower() == "user"
-        and message.content.strip()
-    ]
-    # The current question has not been answered.
-    if not answers_after_last_question:
-        return question_response(
-            session_id,
-            ASSESSMENT_QUESTIONS[current_question_index],
-            0.45,
-        )
-    # Collect answers from the complete conversation history.
+
     answers = collect_question_answers(history)
-    # -----------------------------------------------------
-    # D. Ask the next question, if any
-    # -----------------------------------------------------
-    next_question_index = current_question_index + 1
-    if next_question_index < len(ASSESSMENT_QUESTIONS):
-        next_question = ASSESSMENT_QUESTIONS[next_question_index]
+    latest_question_index = get_latest_assistant_question_index(history)
+
+    # If no recognized question has been sent yet, ask the first unanswered
+    # question. This also handles an empty conversation history on first call.
+    if latest_question_index is None:
+        for index, question in enumerate(ASSESSMENT_QUESTIONS):
+            if question["id"] not in answers:
+                return question_response(
+                    session_id,
+                    question,
+                    min(0.45 + 0.05 * index, 0.60),
+                )
+
+        return completed_response(session_id, answers)
+
+    latest_question = ASSESSMENT_QUESTIONS[latest_question_index]
+
+    # If the latest question has not yet received a user answer, repeat it.
+    latest_question_has_answer = (
+        latest_question["id"] in answers
+    )
+    if not latest_question_has_answer:
         return question_response(
             session_id,
-            next_question,
-            min(0.45 + 0.05 * next_question_index, 0.60),
+            latest_question,
+            min(0.45 + 0.05 * latest_question_index, 0.60),
         )
-    # -----------------------------------------------------
-    # E. Complete only after all four answers are available
-    # -----------------------------------------------------
-    required_question_ids = [
-        question["id"]
-        for question in ASSESSMENT_QUESTIONS
-    ]
-    if all(question_id in answers for question_id in required_question_ids):
-        return completed_response(session_id, answers)
-    # History is incomplete. Do not fabricate missing answers.
-    for question in ASSESSMENT_QUESTIONS:
+
+    # Ask the first unanswered question after the latest known question.
+    for index in range(latest_question_index + 1, len(ASSESSMENT_QUESTIONS)):
+        question = ASSESSMENT_QUESTIONS[index]
         if question["id"] not in answers:
             return question_response(
                 session_id,
                 question,
-                0.45,
+                min(0.45 + 0.05 * index, 0.60),
             )
-    # Defensive fallback.
-    return question_response(
-        session_id,
-        DURATION_QUESTION,
-        0.45,
+
+    # Only complete when every configured question has a collected answer.
+    required_question_ids = {
+        question["id"] for question in ASSESSMENT_QUESTIONS
+    }
+    if required_question_ids.issubset(answers.keys()):
+        return completed_response(session_id, answers)
+
+    # Defensive fallback: ask the first missing question.
+    for index, question in enumerate(ASSESSMENT_QUESTIONS):
+        if question["id"] not in answers:
+            return question_response(
+                session_id,
+                question,
+                min(0.45 + 0.05 * index, 0.60),
+            )
+
+    return question_response(session_id, DURATION_QUESTION)
+
+
+# =========================================================
+# 8. HEALTH CHECK API ROUTES
+# =========================================================
+
+@app.post(
+    "/mock-ai/assessment",
+    response_model=AIAssessmentOutput,
+)
+def evaluate_mock_assessment(
+    data: AIAssessmentInput,
+    db: Session = Depends(get_db),
+):
+    """Run the mock assessment endpoint."""
+    symptom_ids = data.userContext.primarySymptoms
+    selected_symptoms = get_symptoms_by_ids(db, symptom_ids)
+    symptom_context = build_symptom_context(selected_symptoms)
+
+    result = mock_ai_assessment(
+        data,
+        symptom_context["clinical_context"],
     )
-# =========================================================
-# 6. HEALTH CHECK ASSESSMENT API
-# =========================================================
+    persist_conversation_history(db, data.sessionId, data.conversationHistory)
+    return result
+
+
+def convert_gemini_response(
+    session_id: str,
+    ai_result: dict,
+    candidate_diseases: list,
+) -> dict:
+    status = ai_result.get("status")
+
+    urgency_map = {
+        "Low": "LOW",
+        "Moderate": "MEDIUM",
+        "High": "HIGH",
+        "Emergency": "CRITICAL",
+    }
+
+    urgency = urgency_map.get(
+        ai_result.get("urgency_level"),
+        "MEDIUM",
+    )
+
+    if status == "IN_PROGRESS":
+        questions = ai_result.get("follow_up_questions", [])
+
+        if not isinstance(questions, list) or not questions:
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini không trả về câu hỏi hợp lệ.",
+            )
+
+        question = str(questions[0]).strip()
+
+        if not question:
+            raise HTTPException(
+                status_code=502,
+                detail="Câu hỏi Gemini bị trống.",
+            )
+
+        return {
+            "sessionId": session_id,
+            "status": "NEEDS_CLARIFICATION",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "QUESTION",
+                "question": {
+                    "id": "q_gemini",
+                    "prompt": question,
+                    "inputType": "TEXT",
+                    "options": None,
+                },
+                "assessmentResult": None,
+            },
+        }
+
+    if status == "COMPLETED":
+        assessment = ai_result.get("assessment_result", {})
+
+        if not isinstance(assessment, dict):
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini trả về assessment_result không hợp lệ.",
+            )
+
+        allowed_names = {
+            item["disease_name"]
+            for item in candidate_diseases
+        }
+
+        suspected = assessment.get("suspected_condition", [])
+
+        if not isinstance(suspected, list):
+            suspected = []
+
+        suspected = [
+            name for name in suspected
+            if isinstance(name, str) and name in allowed_names
+        ][:2]
+
+        explanation_parts = [
+            assessment.get("reasoning", ""),
+            assessment.get("disease_overview", ""),
+            assessment.get("uncertainty_disclaimer", ""),
+        ]
+
+        explanation = "\n\n".join(
+            str(part).strip()
+            for part in explanation_parts
+            if part
+        )
+
+        next_steps = assessment.get("next_steps", [])
+
+        if isinstance(next_steps, str):
+            next_steps = [next_steps]
+
+        if not isinstance(next_steps, list):
+            next_steps = []
+
+        return {
+            "sessionId": session_id,
+            "status": "COMPLETED",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "RESULT",
+                "question": None,
+                "assessmentResult": {
+                    "triageLevel": urgency,
+                    "possibleConditions": suspected,
+                    "explanation": explanation,
+                    "supportingFactors": [],
+                    "recommendations": next_steps,
+                    "warningSigns": [],
+                    "emergencyFacilities": [],
+                },
+            },
+        }
+
+    if status == "EMERGENCY_OVERRIDE":
+        return {
+            "sessionId": session_id,
+            "status": "EMERGENCY_REDIRECTIONS",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "RESULT",
+                "question": None,
+                "assessmentResult": {
+                    "triageLevel": "CRITICAL",
+                    "possibleConditions": [],
+                    "explanation": ai_result.get(
+                        "emergency_message", ""
+                    ),
+                    "supportingFactors": [],
+                    "recommendations": [
+                        ai_result.get("recommended_action", "")
+                    ],
+                    "warningSigns": [],
+                    "emergencyFacilities": [],
+                },
+            },
+        }
+
+    raise HTTPException(
+        status_code=502,
+        detail="Gemini trả về status không được hỗ trợ.",
+    )
+
+def extract_confirmed_symptoms(db, conversation_history):
+    """
+    Trích xuất triệu chứng đau khớp từ câu trả lời
+    của người dùng và đối chiếu với database.
+    """
+
+    confirmed_ids = set()
+
+    for message in conversation_history:
+        if message.role != "user":
+            continue
+
+        content = (message.content or "").lower().strip()
+
+        # Các cách diễn đạt đau đầu gối
+        knee_pain_phrases = [
+            "đau đầu gối",
+            "đau ở đầu gối",
+            "đau khớp gối",
+            "đau ở khớp gối",
+        ]
+
+        # Các cách diễn đạt phủ định
+        negative_phrases = [
+            "không đau đầu gối",
+            "không bị đau đầu gối",
+            "không đau ở đầu gối",
+            "không đau khớp gối",
+            "không bị đau khớp gối",
+        ]
+
+        has_knee_pain = any(
+            phrase in content for phrase in knee_pain_phrases
+        )
+
+        has_negation = any(
+            phrase in content for phrase in negative_phrases
+        )
+
+        if has_knee_pain and not has_negation:
+            confirmed_ids.add(109)
+
+    if not confirmed_ids:
+        return []
+
+    return (
+        db.query(models.Symptoms)
+        .filter(models.Symptoms.id.in_(confirmed_ids))
+        .all()
+    )
+
 @app.post(
     "/api/v1/assessment/evaluate",
     response_model=AIAssessmentOutput,
 )
-def evaluate_assessment(data: AIAssessmentInput):
-    return mock_ai_assessment(data)
+def evaluate_health_assessment(
+    data: AIAssessmentInput,
+    db: Session = Depends(get_db),
+):
+    """
+    Main Health Check endpoint using Gemini.
+    Keeps the existing Frontend API contract.
+    """
+
+    selected_symptoms = extract_confirmed_symptoms(
+        db,
+        data.conversationHistory
+    )
+    print("========== SELECTED SYMPTOMS ==========")
+    print(selected_symptoms)
+
+    print("CONFIRMED SYMPTOMS:", [
+    {
+        "id": s.id,
+        "name": s.name,
+        "name_vi": s.name_vi
+    }
+    for s in selected_symptoms
+])
+
+    symptom_context = build_symptom_context(selected_symptoms)
+
+    gemini_input = build_gemini_input(
+        data,
+        selected_symptoms,
+        symptom_context,
+        db
+    )
+
+    candidate_diseases = gemini_input["candidate_diseases_db"]
+    print("CANDIDATE DISEASES:", candidate_diseases)
+
+    try:
+        ai_result = generate_healthguide_response(gemini_input)
+
+        print("\n========== MAPPING COVERAGE ==========")
+        print(gemini_input.get("mapping_coverage"))
+
+        print("\n========== GEMINI RAW RESPONSE ==========")
+        print(ai_result)
+    except Exception as exc:
+        print(f"Gemini service error: {exc}")
+        raise HTTPException(
+            status_code=503,
+            detail="AI service is temporarily unavailable."
+        ) from exc
+
+    result = convert_gemini_response(
+        data.sessionId,
+        ai_result,
+        candidate_diseases
+    )
+
+    persist_conversation_history(
+        db,
+        data.sessionId,
+        data.conversationHistory
+    )
+
+    return result
+
+
+def build_gemini_input(data, selected_symptoms, symptom_context, db):
+    candidate_diseases = build_candidate_diseases(
+        db,
+        selected_symptoms,
+    )
+
+    mapping_coverage = get_mapping_coverage(
+        db,
+        selected_symptoms,
+    )
+
+    conversation_history = [
+        {
+            "role": message.role,
+            "content": message.content.strip(),
+            "timestamp": message.timestamp,
+        }
+        for message in data.conversationHistory
+        if message.content
+        and message.content.strip()
+        and message.role in ("user", "assistant")
+    ]
+
+    return {
+        "user_context": {
+            "user_id": data.userContext.userId,
+            "age": data.userContext.age,
+            "gender": data.userContext.gender,
+            "patient_location": data.userContext.patientLocation,
+        },
+        "selected_symptoms": [
+            {
+                "id": symptom.id,
+                "name": symptom.name,
+                "name_vi": symptom.name_vi,
+            }
+            for symptom in selected_symptoms
+        ],
+        "clinical_context": symptom_context["clinical_context"],
+        "candidate_diseases_db": candidate_diseases,
+        "mapping_coverage": mapping_coverage,
+        "conversation_history": conversation_history,
+        "emergency_screening": {
+            "status": "not_implemented"
+        },
+        "verified_facilities": [],
+    }
+
+
 # =========================================================
-# 7. CORS
+# 9. SYMPTOM DEBUG / CONTEXT API ROUTES
 # =========================================================
+
+@app.get("/api/test-symptom-filter")
+def test_symptom_filter(
+    ids: str = Query(..., description="Comma-separated symptom IDs"),
+    db: Session = Depends(get_db),
+):
+    symptom_ids = [value.strip() for value in ids.split(",") if value.strip()]
+    symptoms = get_symptoms_by_ids(db, symptom_ids)
+
+    return [
+        {
+            "id": symptom.id,
+            "symptom_id": (symptom.symptom_data or {}).get("symptom_id"),
+            "name": symptom.name,
+            "name_vi": symptom.name_vi,
+        }
+        for symptom in symptoms
+    ]
+
+
+@app.get("/api/test-symptom-context")
+def test_symptom_context(
+    ids: str = Query(..., description="Comma-separated symptom IDs"),
+    db: Session = Depends(get_db),
+):
+    symptom_ids = [value.strip() for value in ids.split(",") if value.strip()]
+    symptoms = get_symptoms_by_ids(db, symptom_ids)
+    return build_symptom_context(symptoms)
+
+
+# =========================================================
+# 10. BASIC / DATABASE API ROUTES
+# =========================================================
+
+@app.get("/")
+def home():
+    return {"message": "Backend đang chạy!"}
+
+
+@app.get("/api/db-test")
+def test_database():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "ok": True,
+            "message": "Database connection works!",
+        }
+    except Exception as exc:
+        # Avoid returning connection strings or other potentially sensitive
+        # database details to API clients.
+        return {
+            "ok": False,
+            "error_type": type(exc).__name__,
+            "message": "Database connection failed. Check backend logs.",
+        }
+
+
+@app.get("/api/diseases")
+def get_diseases(db: Session = Depends(get_db)):
+    return db.query(models.Diseases).all()
+
+
+@app.get("/api/symptoms")
+def get_symptoms(db: Session = Depends(get_db)):
+    return db.query(models.Symptoms).all()
+
+
+@app.get("/api/diseases-by-symptoms")
+def get_diseases_by_symptoms(
+    symptom_ids: str = Query(
+        ...,
+        description="Comma-separated symptoms table primary-key IDs",
+    ),
+    db: Session = Depends(get_db),
+):
+    ids = [
+        int(value.strip())
+        for value in symptom_ids.split(",")
+        if value.strip().isdigit()
+    ]
+
+    if not ids:
+        return []
+
+    results = (
+        db.query(
+            models.Diseases,
+            func.count(
+                models.DiseaseSymptoms.disease_id
+            ).label("match_count"),
+        )
+        .join(
+            models.DiseaseSymptoms,
+            models.DiseaseSymptoms.disease_id == models.Diseases.id,
+        )
+        .filter(models.DiseaseSymptoms.symptom_id.in_(ids))
+        .group_by(models.Diseases.id)
+        .order_by(
+            func.count(models.DiseaseSymptoms.disease_id).desc()
+        )
+        .all()
+    )
+
+    return [
+        {
+            "id": disease.id,
+            "name": disease.name,
+            "description": disease.description,
+            "causes": disease.causes,
+            "match_count": match_count,
+        }
+        for disease, match_count in results
+    ]
+
+
+@app.get("/api/evidence/symptom/{symptom_id}")
+def get_symptom_evidence(
+    symptom_id: int,
+    db: Session = Depends(get_db),
+):
+    symptom = db.query(models.Symptoms).filter(
+        models.Symptoms.id == symptom_id
+    ).first()
+
+    if not symptom:
+        raise HTTPException(
+            status_code=404,
+            detail="Symptom not found",
+        )
+
+    return get_evidence_by_symptom(db, symptom_id)
+
+
+@app.get("/api/evidence/disease-symptom/{mapping_id}")
+def get_disease_symptom_evidence(
+    mapping_id: int,
+    db: Session = Depends(get_db),
+):
+    mapping = db.query(models.DiseaseSymptoms).filter(
+        models.DiseaseSymptoms.id == mapping_id
+    ).first()
+
+    if not mapping:
+        raise HTTPException(
+            status_code=404,
+            detail="Disease-symptom mapping not found",
+        )
+
+    return get_evidence_by_disease_symptom(db, mapping_id)
+
+@app.put("/api/evidence/{evidence_id}")
+def update_evidence(
+    evidence_id: int,
+    data: EvidenceUpdate,
+    db: Session = Depends(get_db),
+):
+    evidence = db.query(models.Evidence).filter(
+        models.Evidence.id == evidence_id
+    ).first()
+
+    if not evidence:
+        raise HTTPException(
+            status_code=404,
+            detail="Evidence not found",
+        )
+
+    allowed_statuses = ["pending", "verified", "rejected"]
+
+    update_data = data.model_dump(exclude_unset=True)
+
+    if (
+        "verification_status" in update_data
+        and update_data["verification_status"] not in allowed_statuses
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid verification_status",
+        )
+
+    for field, value in update_data.items():
+        setattr(evidence, field, value)
+
+    try:
+        db.commit()
+        db.refresh(evidence)
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to update evidence",
+        )
+
+    return {
+        "message": "Evidence updated successfully",
+        "data": {
+            "id": evidence.id,
+            "evidence_code": evidence.evidence_code,
+            "title": evidence.title,
+            "organization": evidence.organization,
+            "url": evidence.url,
+            "publication_year": evidence.publication_year,
+            "evidence_type": evidence.evidence_type,
+            "verification_status": evidence.verification_status,
+            "notes": evidence.notes,
+        },
+    }
+
+
+# =========================================================
+# 12. CHAT-BASED DISEASE FILTERING
+# Rule-based baseline, canonical symptom mapping
+# =========================================================
+
+class ChatDiseaseFilterInput(BaseModel):
+    text: Optional[str] = None
+    conversationHistory: List[ConversationMessage] = Field(
+        default_factory=list
+    )
+
+
+def _normalize_medical_text(value: Any) -> str:
+    """Normalize Vietnamese text for phrase matching."""
+    value = str(value or "").strip().casefold()
+    value = unicodedata.normalize("NFD", value)
+    value = "".join(
+        char for char in value
+        if unicodedata.category(char) != "Mn"
+    )
+    value = value.replace("đ", "d")
+    value = re.sub(r"[^a-z0-9]+", " ", value)
+    return " ".join(value.split())
+
+
+def _safe_json_dict(value: Any) -> Dict[str, Any]:
+    """Return a dictionary whether JSON data is already decoded or a string."""
+    if isinstance(value, dict):
+        return value
+
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return parsed if isinstance(parsed, dict) else {}
+        except (json.JSONDecodeError, TypeError):
+            return {}
+
+    return {}
+
+
+def _collect_symptom_terms(
+    symptom: models.Symptoms,
+) -> List[str]:
+    """Collect explicit symptom names and configured aliases."""
+    data = _safe_json_dict(symptom.symptom_data)
+
+    candidates = [
+        symptom.name,
+        symptom.name_vi,
+        data.get("standard_name"),
+        data.get("common_name_vi"),
+    ]
+
+    for key in ("aliases", "synonyms", "keywords", "name_variants"):
+        values = data.get(key) or []
+
+        if isinstance(values, str):
+            candidates.append(values)
+        elif isinstance(values, list):
+            candidates.extend(
+                item for item in values if isinstance(item, str)
+            )
+
+    normalized = {
+        _normalize_medical_text(item)
+        for item in candidates
+        if item and len(_normalize_medical_text(item)) >= 3
+    }
+
+    return sorted(normalized, key=len, reverse=True)
+
+
+def _split_user_text(text: str) -> List[str]:
+    """
+    Split text into smaller clauses to reduce context mistakes.
+
+    Example:
+    'Không sốt nhưng tôi bị đau đầu'
+    becomes two clauses.
+    """
+    parts = re.split(
+        r"[.!?;,\n]+|\b(?:nhung|tuy nhien|con)\b",
+        text,
+    )
+
+    return [part.strip() for part in parts if part.strip()]
+
+
+def _is_negated_or_historical(
+    clause: str,
+    start: int,
+) -> Optional[str]:
+    """
+    Detect common negation and historical-context expressions
+    immediately before a symptom mention.
+
+    This is a conservative rule-based filter, not full NLP.
+    """
+    prefix = clause[:start]
+    prefix_words = prefix.split()[-5:]
+    recent_prefix = " ".join(prefix_words)
+
+    negation_patterns = [
+        r"\bkhong\b",
+        r"\bchua\b",
+        r"\bchang\b",
+        r"\bkhong con\b",
+        r"\bchua tung\b",
+        r"\bhet\b",
+        r"\bkhoi\b",
+    ]
+
+    for pattern in negation_patterns:
+        if re.search(pattern, recent_prefix):
+            return "negated"
+
+    historical_patterns = [
+        r"\btruoc day\b",
+        r"\bhoi truoc\b",
+        r"\btung\b",
+        r"\btrong qua khu\b",
+        r"\bda khoi\b",
+    ]
+
+    for pattern in historical_patterns:
+        if re.search(pattern, recent_prefix):
+            return "historical"
+
+    return None
+
+
+def _extract_symptom_mentions(
+    normalized_text: str,
+    symptom_rows: List[models.Symptoms],
+) -> Dict[int, Dict[str, Any]]:
+    """
+    Find symptom mentions and group them by database row ID.
+
+    Negated and historical mentions are excluded from current symptoms.
+    """
+    mentions: Dict[int, Dict[str, Any]] = {}
+
+    clauses = _split_user_text(normalized_text)
+
+    for symptom in symptom_rows:
+        terms = _collect_symptom_terms(symptom)
+
+        for clause in clauses:
+            for term in terms:
+                pattern = re.compile(
+                    r"(?<![a-z0-9])"
+                    + re.escape(term)
+                    + r"(?![a-z0-9])"
+                )
+
+                for match in pattern.finditer(clause):
+                    ignored_reason = _is_negated_or_historical(
+                        clause,
+                        match.start(),
+                    )
+
+                    if ignored_reason:
+                        continue
+
+                    entry = mentions.setdefault(
+                        symptom.id,
+                        {
+                            "symptom": symptom,
+                            "matched_terms": set(),
+                        },
+                    )
+                    entry["matched_terms"].add(term)
+
+    return mentions
+
+
+def _build_canonical_symptom_map(
+    db: Session,
+    symptom_rows: List[models.Symptoms],
+) -> Dict[str, str]:
+    """
+    Build dataset symptom-code -> canonical symptom-code mapping.
+
+    Sources:
+    1. disease_symptoms.mapping_data.symptom_entry.symptom_id
+    2. Explicit merge notes in mapping_data.
+    3. Same standard symptom name, but only when exactly one
+       canonical code in that group has disease relationships.
+
+    No database schema changes are required.
+    """
+    symptoms_by_id = {
+        symptom.id: symptom
+        for symptom in symptom_rows
+    }
+
+    relations = db.query(models.DiseaseSymptoms).all()
+
+    canonical_map: Dict[str, str] = {}
+    linked_codes = set()
+    grouped_merge_codes: Dict[str, str] = {}
+
+    for relation in relations:
+        symptom = symptoms_by_id.get(relation.symptom_id)
+
+        if symptom is None:
+            continue
+
+        symptom_data = _safe_json_dict(symptom.symptom_data)
+        row_code = str(
+            symptom_data.get("symptom_id") or ""
+        ).strip()
+
+        if not row_code:
+            continue
+
+        linked_codes.add(row_code)
+
+        mapping_data = _safe_json_dict(relation.mapping_data)
+        symptom_entry = mapping_data.get("symptom_entry") or {}
+
+        canonical_code = str(
+            symptom_entry.get("symptom_id") or ""
+        ).strip()
+
+        if canonical_code:
+            canonical_map[row_code] = canonical_code
+
+        # Read explicit merge notes, e.g.
+        # "Gộp các SYM trùng nghĩa: SYM_011, SYM_049..."
+        notes = str(mapping_data.get("notes") or "")
+
+        if "gop" in _normalize_medical_text(notes):
+            codes = re.findall(r"SYM_\d+", notes.upper())
+
+            if canonical_code:
+                for code in codes:
+                    grouped_merge_codes[code] = canonical_code
+
+    canonical_map.update(grouped_merge_codes)
+
+    # Fallback for variants sharing a standard symptom name.
+    # Only map when exactly one linked canonical code exists.
+    groups: Dict[str, set] = {}
+
+    for symptom in symptom_rows:
+        data = _safe_json_dict(symptom.symptom_data)
+        code = str(data.get("symptom_id") or "").strip()
+
+        if not code:
+            continue
+
+        group_name = _normalize_medical_text(
+            data.get("standard_name")
+            or data.get("common_name_vi")
+            or symptom.name_vi
+            or symptom.name
+        )
+
+        if group_name:
+            groups.setdefault(group_name, set()).add(code)
+
+    for codes in groups.values():
+        candidate_canonicals = {
+            canonical_map.get(code, code)
+            for code in codes
+            if code in linked_codes
+        }
+
+        if len(candidate_canonicals) == 1:
+            canonical_code = next(iter(candidate_canonicals))
+
+            for code in codes:
+                canonical_map.setdefault(code, canonical_code)
+
+    return canonical_map
+
+
+@app.post("/api/diseases-by-chat")
+def get_diseases_by_chat(
+    data: ChatDiseaseFilterInput,
+    db: Session = Depends(get_db),
+):
+    """
+    Find database diseases associated with current symptoms mentioned
+    in user messages.
+
+    This endpoint is a rule-based matching feature, not a diagnosis.
+    """
+    user_parts = [
+        message.content.strip()
+        for message in data.conversationHistory
+        if message.role.lower() == "user"
+        and message.content.strip()
+    ]
+
+    if data.text and data.text.strip():
+        user_parts.append(data.text.strip())
+
+    source_text = " ".join(user_parts)
+    normalized_text = _normalize_medical_text(source_text)
+
+    if not normalized_text:
+        return {
+            "matched_symptoms": [],
+            "related_diseases": [],
+            "message": "No user chat text was provided.",
+        }
+
+    symptom_rows = db.query(models.Symptoms).all()
+
+    # 1. Extract symptom mentions.
+    mentions = _extract_symptom_mentions(
+        normalized_text,
+        symptom_rows,
+    )
+
+    if not mentions:
+        return {
+            "matched_symptoms": [],
+            "related_diseases": [],
+            "message": (
+                "No current symptom mentions matched the "
+                "configured database symptom names or aliases."
+            ),
+        }
+
+    # 2. Build canonical mapping.
+    canonical_map = _build_canonical_symptom_map(
+        db,
+        symptom_rows,
+    )
+
+    symptoms_by_code = {}
+
+    for symptom in symptom_rows:
+        symptom_data = _safe_json_dict(symptom.symptom_data)
+        code = str(
+            symptom_data.get("symptom_id") or ""
+        ).strip()
+
+        if code:
+            symptoms_by_code[code] = symptom
+
+    # 3. Merge variants into canonical symptoms.
+    canonical_matches: Dict[str, Dict[str, Any]] = {}
+
+    for entry in mentions.values():
+        symptom = entry["symptom"]
+        symptom_data = _safe_json_dict(symptom.symptom_data)
+
+        row_code = str(
+            symptom_data.get("symptom_id") or ""
+        ).strip()
+
+        if not row_code:
+            continue
+
+        canonical_code = canonical_map.get(row_code, row_code)
+
+        canonical_entry = canonical_matches.setdefault(
+            canonical_code,
+            {
+                "matched_terms": set(),
+                "source_codes": set(),
+            },
+        )
+
+        canonical_entry["matched_terms"].update(
+            entry["matched_terms"]
+        )
+        canonical_entry["source_codes"].add(row_code)
+
+    # 4. Find canonical database IDs.
+    canonical_ids = []
+    matched_symptoms = []
+
+    for canonical_code, entry in canonical_matches.items():
+        canonical_symptom = symptoms_by_code.get(canonical_code)
+
+        # If the canonical row is missing, do not guess a database ID.
+        if canonical_symptom is None:
+            continue
+
+        canonical_ids.append(canonical_symptom.id)
+
+        matched_symptoms.append({
+            "id": canonical_symptom.id,
+            "symptom_id": canonical_code,
+            "name": canonical_symptom.name,
+            "name_vi": canonical_symptom.name_vi,
+            "matched_terms": sorted(entry["matched_terms"]),
+            "matched_variants": sorted(entry["source_codes"]),
+        })
+
+    canonical_ids = list(set(canonical_ids))
+
+    if not canonical_ids:
+        return {
+            "matched_symptoms": matched_symptoms,
+            "related_diseases": [],
+            "message": (
+                "Symptoms were recognized, but no canonical database "
+                "mapping was available."
+            ),
+        }
+
+    # 5. Query disease associations in one grouped query.
+    disease_rows = (
+        db.query(
+            models.Diseases,
+            func.count(
+                func.distinct(models.DiseaseSymptoms.symptom_id)
+            ).label("match_count"),
+        )
+        .join(
+            models.DiseaseSymptoms,
+            models.DiseaseSymptoms.disease_id == models.Diseases.id,
+        )
+        .filter(
+            models.DiseaseSymptoms.symptom_id.in_(canonical_ids)
+        )
+        .group_by(models.Diseases.id)
+        .order_by(
+            func.count(
+                func.distinct(models.DiseaseSymptoms.symptom_id)
+            ).desc(),
+            models.Diseases.id.asc(),
+        )
+        .all()
+    )
+
+    # 6. Fetch all matched relations together (avoid N+1 queries).
+    disease_ids = [
+        disease.id for disease, _ in disease_rows
+    ]
+
+    relation_rows = []
+
+    if disease_ids:
+        relation_rows = (
+            db.query(models.DiseaseSymptoms)
+            .filter(
+                models.DiseaseSymptoms.disease_id.in_(disease_ids),
+                models.DiseaseSymptoms.symptom_id.in_(canonical_ids),
+            )
+            .all()
+        )
+
+    relations_by_disease: Dict[int, List[int]] = {}
+
+    for relation in relation_rows:
+        relations_by_disease.setdefault(
+            relation.disease_id,
+            [],
+        ).append(relation.symptom_id)
+
+    matched_by_id = {
+        item["id"]: item
+        for item in matched_symptoms
+    }
+
+    # 7. Build response.
+    related_diseases = []
+
+    for disease, match_count in disease_rows:
+        disease_matched_ids = sorted(
+            set(relations_by_disease.get(disease.id, []))
+        )
+
+        related_diseases.append({
+            "id": disease.id,
+            "name": disease.name,
+            "description": disease.description,
+            "causes": disease.causes,
+            "match_count": len(disease_matched_ids),
+            "matched_symptoms": [
+                {
+                    "id": matched_by_id[symptom_id]["id"],
+                    "symptom_id": matched_by_id[symptom_id]["symptom_id"],
+                    "name": matched_by_id[symptom_id]["name"],
+                    "name_vi": matched_by_id[symptom_id]["name_vi"],
+                }
+                for symptom_id in disease_matched_ids
+                if symptom_id in matched_by_id
+            ],
+        })
+
+    return {
+        "matched_symptoms": matched_symptoms,
+        "related_diseases": related_diseases,
+        "message": (
+            "Results show database associations with the mentioned "
+            "symptoms. They are not a diagnosis or probability of disease."
+        ),
+    }
+
+def get_diseases_by_chat(
+    data: ChatDiseaseFilterInput,
+    db: Session = Depends(get_db),
+):
+    """
+    Find diseases related to symptoms explicitly mentioned by the user.
+
+    This is a deterministic keyword baseline, not an AI diagnosis.
+    It reads user messages only, maps matched symptom rows to the existing
+    disease_symptoms relation, and ranks diseases by matched symptom count.
+    """
+    user_parts = [
+        message.content.strip()
+        for message in data.conversationHistory
+        if message.role.lower() == "user" and message.content.strip()
+    ]
+    if data.text and data.text.strip():
+        user_parts.append(data.text.strip())
+
+    source_text = " ".join(user_parts)
+    normalized_text = _normalize_medical_text(source_text)
+
+    if not normalized_text:
+        return {
+            "matched_symptoms": [],
+            "related_diseases": [],
+            "message": "No user chat text was provided.",
+        }
+
+    symptom_rows = db.query(models.Symptoms).all()
+    matched_symptoms = []
+
+    for symptom in symptom_rows:
+        terms = _collect_symptom_terms(symptom)
+        matched_terms = [
+            term for term in terms
+            if _text_mentions_term(normalized_text, term)
+        ]
+        if matched_terms:
+            matched_symptoms.append({
+                "id": symptom.id,
+                "symptom_id": (symptom.symptom_data or {}).get("symptom_id"),
+                "name": symptom.name,
+                "name_vi": symptom.name_vi,
+                "matched_terms": matched_terms,
+            })
+
+    if not matched_symptoms:
+        return {
+            "matched_symptoms": [],
+            "related_diseases": [],
+            "message": (
+                "No database symptom names or configured aliases "
+                "were matched in the user messages."
+            ),
+        }
+
+    matched_ids = [item["id"] for item in matched_symptoms]
+
+    rows = (
+        db.query(
+            models.Diseases,
+            func.count(models.DiseaseSymptoms.symptom_id).label("match_count"),
+        )
+        .join(
+            models.DiseaseSymptoms,
+            models.DiseaseSymptoms.disease_id == models.Diseases.id,
+        )
+        .filter(models.DiseaseSymptoms.symptom_id.in_(matched_ids))
+        .group_by(models.Diseases.id)
+        .order_by(
+            func.count(models.DiseaseSymptoms.symptom_id).desc(),
+            models.Diseases.id.asc(),
+        )
+        .all()
+    )
+
+    matched_by_id = {item["id"]: item for item in matched_symptoms}
+    related_diseases = []
+
+    for disease, match_count in rows:
+        disease_symptom_rows = (
+            db.query(models.DiseaseSymptoms.symptom_id)
+            .filter(
+                models.DiseaseSymptoms.disease_id == disease.id,
+                models.DiseaseSymptoms.symptom_id.in_(matched_ids),
+            )
+            .all()
+        )
+        disease_matched_ids = [row[0] for row in disease_symptom_rows]
+        related_diseases.append({
+            "id": disease.id,
+            "name": disease.name,
+            "description": disease.description,
+            "causes": disease.causes,
+            "match_count": match_count,
+            "matched_symptoms": [
+                {
+                    "id": matched_by_id[symptom_id]["id"],
+                    "name": matched_by_id[symptom_id]["name"],
+                    "name_vi": matched_by_id[symptom_id]["name_vi"],
+                }
+                for symptom_id in disease_matched_ids
+            ],
+        })
+
+    return {
+        "matched_symptoms": matched_symptoms,
+        "related_diseases": related_diseases,
+        "message": (
+            "Results are symptom associations from the database, "
+            "not a diagnosis."
+        ),
+    }
+
+@app.get("/api/evidence")
+def get_all_evidence(
+    verification_status: Optional[str] = Query(None),
+    evidence_code: Optional[str] = Query(None),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.Evidence)
+
+    if verification_status:
+        query = query.filter(
+            models.Evidence.verification_status == verification_status
+        )
+
+    if evidence_code:
+        query = query.filter(
+            models.Evidence.evidence_code.ilike(f"%{evidence_code}%")
+        )
+
+    total = query.count()
+
+    results = (
+        query.order_by(models.Evidence.id.asc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "data": [
+            {
+                "id": item.id,
+                "evidence_code": item.evidence_code,
+                "title": item.title,
+                "organization": item.organization,
+                "url": item.url,
+                "publication_year": item.publication_year,
+                "evidence_type": item.evidence_type,
+                "verification_status": item.verification_status,
+                "notes": item.notes,
+            }
+            for item in results
+        ],
+    }
+
+@app.get("/api/evidence/{evidence_id}")
+def get_evidence_detail(
+    evidence_id: int,
+    db: Session = Depends(get_db),
+):
+    evidence = db.query(models.Evidence).filter(
+        models.Evidence.id == evidence_id
+    ).first()
+
+    if not evidence:
+        raise HTTPException(
+            status_code=404,
+            detail="Evidence not found",
+        )
+
+    return {
+        "id": evidence.id,
+        "evidence_code": evidence.evidence_code,
+        "title": evidence.title,
+        "organization": evidence.organization,
+        "url": evidence.url,
+        "publication_year": evidence.publication_year,
+        "evidence_type": evidence.evidence_type,
+        "verification_status": evidence.verification_status,
+        "notes": evidence.notes,
+    }
+
+# =========================================================
+# 11. CORS
+# =========================================================
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -439,81 +1989,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-# =========================================================
-# 8. BASIC API
-# =========================================================
-@app.get("/")
-def trang_chu():
-    return {"message": "Backend đang chạy!"}
-# =========================================================
-# 9. DATABASE APIs
-# =========================================================
-@app.get("/api/diseases")
-def lay_danh_sach_benh(db: Session = Depends(get_db)):
-    return db.query(models.Diseases).all()
-@app.get("/api/db-test")
-def test_database():
-    try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-        return {
-            "ok": True,
-            "message": "Database connection works!",
-        }
-    except Exception as e:
-        return {
-            "ok": False,
-            "error_type": type(e).__name__,
-            "message": str(e)[:500],
-        }
-@app.get("/api/symptoms")
-def lay_danh_sach_trieu_chung(
-    db: Session = Depends(get_db),
-):
-    return db.query(models.Symptoms).all()
-@app.get("/api/diseases-by-symptoms")
-def tim_benh_theo_trieu_chung(
-    symptom_ids: str,
-    db: Session = Depends(get_db),
-):
-    ids = [
-        int(value)
-        for value in symptom_ids.split(",")
-        if value.strip().isdigit()
-    ]
-    if not ids:
-        return []
-    ket_qua = (
-        db.query(
-            models.Diseases,
-            func.count(
-                models.DiseaseSymptoms.disease_id
-            ).label("so_khop"),
-        )
-        .join(
-            models.DiseaseSymptoms,
-            models.DiseaseSymptoms.disease_id
-            == models.Diseases.id,
-        )
-        .filter(
-            models.DiseaseSymptoms.symptom_id.in_(ids)
-        )
-        .group_by(models.Diseases.id)
-        .order_by(
-            func.count(
-                models.DiseaseSymptoms.disease_id
-            ).desc()
-        )
-        .all()
+
+@app.get("/api/test-canonical-mapping")
+def test_canonical_mapping(db: Session = Depends(get_db)):
+    symptom_rows = db.query(models.Symptoms).all()
+
+    canonical_map = _build_canonical_symptom_map(
+        db,
+        symptom_rows
     )
-    danh_sach = []
-    for benh, so_khop in ket_qua:
-        danh_sach.append({
-            "id": benh.id,
-            "name": benh.name,
-            "description": benh.description,
-            "causes": benh.causes,
-            "treatment": benh.treatment,
-            "match_count": so_khop,
-        })
-    return danh_sach
+
+    test_codes = [
+        "SYM_011",
+        "SYM_049",
+        "SYM_110",
+        "SYM_112",
+        "SYM_016",
+        "SYM_035",
+    ]
+
+    return {
+        code: canonical_map.get(code, code)
+        for code in test_codes
+    }
