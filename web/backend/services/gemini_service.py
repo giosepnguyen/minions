@@ -1,3 +1,5 @@
+import time
+from google.genai import errors
 
 import os
 import json
@@ -27,6 +29,7 @@ def load_system_prompt() -> str:
     return PROMPT_PATH.read_text(encoding="utf-8")
 
 
+
 def generate_healthguide_response(
     input_data: dict,
 ) -> dict:
@@ -40,17 +43,37 @@ def generate_healthguide_response(
         + json.dumps(input_data, ensure_ascii=False, default=str)
     )
 
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=request_content,
-        config={
-            "system_instruction": system_prompt,
-            "response_mime_type": "application/json",
-            "temperature": 0.2,
-        },
-    )
+    # Retry tối đa 2 lần nếu Gemini trả về 503
+    response = None
+    max_attempts = 3
 
-    if not response.text:
+    for attempt in range(max_attempts):
+        try:
+            response = client.models.generate_content(
+                model=MODEL,
+                contents=request_content,
+                config={
+                    "system_instruction": system_prompt,
+                    "response_mime_type": "application/json",
+                    "temperature": 0.2,
+                },
+            )
+            break
+
+        except errors.ServerError as exc:
+            if exc.code != 503 or attempt == max_attempts - 1:
+                raise
+
+            wait_seconds = 2 ** attempt
+
+            print(
+                f"Gemini 503 - retry {attempt + 1}/2 "
+                f"after {wait_seconds}s"
+            )
+
+            time.sleep(wait_seconds)
+
+    if response is None or not response.text:
         raise RuntimeError("Gemini trả về nội dung rỗng.")
 
     try:
