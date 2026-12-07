@@ -4580,7 +4580,9 @@
           diseaseApiError = false;
           DISEASES = [];
           renderDiseaseGrid();
-          console.log("🚀 ĐANG GỌI HEALTH ASSESSMENT API", payload);
+
+          console.log("🚀 ĐANG GỌI DISEASE API");
+
           const response = await fetch(`${API_BASE}/api/diseases`, {
             method: "GET",
             headers: {
