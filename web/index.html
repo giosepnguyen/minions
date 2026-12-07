@@ -3085,7 +3085,11 @@
 
     <script>
       const API_BASE = (
-        window.HEALTHGUIDE_API_URL || "http://127.0.0.1:8000"
+        window.HEALTHGUIDE_API_URL ||
+        (window.location.hostname === "127.0.0.1" ||
+        window.location.hostname === "localhost"
+          ? "http://127.0.0.1:8000"
+          : "https://minions-backend-8ylw.onrender.com")
       ).replace(/\/+$/, "");
       console.log("HealthGuide API:", API_BASE);
       let currentLang = "vi";

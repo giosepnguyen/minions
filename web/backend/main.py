@@ -1979,6 +1979,7 @@ def get_evidence_detail(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://healthguide-web.onrender.com",
         "https://vntgtranthienminh-sys.github.io",
         "http://localhost:300",
         "http://127.0.0.1:300",
