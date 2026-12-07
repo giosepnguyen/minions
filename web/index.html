@@ -3084,7 +3084,10 @@
     </div>
 
     <script>
-      const API_BASE = "http://127.0.0.1:8000";
+      const API_BASE = (
+        window.HEALTHGUIDE_API_URL || "http://127.0.0.1:8000"
+      ).replace(/\/+$/, "");
+      console.log("HealthGuide API:", API_BASE);
       let currentLang = "vi";
       let ALL_SYMPTOMS = [];
       let selectedSymptoms = [];

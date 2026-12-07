@@ -27,3 +27,6 @@ web/backend/.env
 
 # Generated archives
 web.zip
+
+# TiDB CA certificate
+web/backend/certs/
