@@ -1111,7 +1111,7 @@
 
       .result-card {
         background: white;
-        border: 1px solid var(--border);
+        border: none;
         border-radius: 16px;
         padding: 18px 20px;
         margin-bottom: 12px;
@@ -1251,6 +1251,7 @@
       .result-explain {
         font-size: 15.5px;
         line-height: 1.6;
+        font-weight: 400;
         color: var(--text);
         margin: 0;
       }
@@ -1273,7 +1274,7 @@
       }
       .result-action-card {
         background: linear-gradient(145deg, #ffebee, #ffffff);
-        border: 1.5px solid #e53935;
+        border: none;
         border-radius: 16px;
         padding: 18px 20px;
         margin-bottom: 12px;
@@ -1398,9 +1399,35 @@
         font-size: 18px;
         flex-shrink: 0;
       }
+      .result-combined-card {
+        background: #fff;
+        border: none;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 14px;
+        box-shadow: none;
+      }
+      .result-combined-divider {
+        height: 1px;
+        background: rgba(100, 116, 139, 0.16);
+        margin: 18px 0;
+      }
+      .result-action-text {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.6;
+        font-weight: 400;
+        color: var(--text);
+      }
+      .result-combined-card .result-disease-name {
+        margin-bottom: 18px;
+      }
+      .result-combined-card .result-section-label {
+        margin-bottom: 8px;
+      }
       .result-disease-card {
         background: linear-gradient(145deg, #fff5f5 0%, #ffffff 55%);
-        border: 1.5px solid #e53935;
+        border: none;
         border-radius: 16px;
         padding: 20px;
         margin-bottom: 14px;
@@ -2239,237 +2266,17 @@
             </div>
           </section>
 
-          <section class="screen" id="page-health-check">
-            <div class="check-card">
-              <div class="eyebrow" data-i18n="step1">
-                HEALTH CHECK · STEP 1/4
-              </div>
-              <h2 data-i18n="whereProblem">Where is the problem?</h2>
-              <p class="muted" data-i18n="selectBodyMap">
-                Tap on the body area. The selected area will light up.
-              </p>
-              <div class="progress">
-                <span class="active"></span><span></span><span></span
-                ><span></span>
-              </div>
-              <div class="body-map-wrapper">
-                <div class="body-svg-box">
-                  <svg viewBox="0 0 220 560" xmlns="http://www.w3.org/2000/svg">
-                    <ellipse
-                      class="body-part"
-                      data-area="Head"
-                      cx="110"
-                      cy="48"
-                      rx="34"
-                      ry="40"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Neck"
-                      d="M96 86 Q110 92 124 86 L126 108 Q110 114 94 108 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Chest"
-                      d="M78 110 Q62 118 60 145 L60 200 Q110 212 160 200 L160 145 Q158 118 142 110 Q110 104 78 110 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Abdomen"
-                      d="M60 200 Q110 214 160 200 L154 275 Q110 286 66 275 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Arm"
-                      d="M60 125 Q42 132 34 160 Q28 190 32 215 L48 218 Q52 185 58 155 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <ellipse
-                      class="body-part"
-                      data-area="Elbow"
-                      cx="40"
-                      cy="228"
-                      rx="13"
-                      ry="11"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Hand"
-                      d="M32 236 Q26 260 28 290 Q30 308 44 310 Q52 300 50 275 Q48 250 46 238 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Arm"
-                      d="M160 125 Q178 132 186 160 Q192 190 188 215 L172 218 Q168 185 162 155 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <ellipse
-                      class="body-part"
-                      data-area="Elbow"
-                      cx="180"
-                      cy="228"
-                      rx="13"
-                      ry="11"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Hand"
-                      d="M188 236 Q194 260 192 290 Q190 308 176 310 Q168 300 170 275 Q172 250 174 238 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Leg"
-                      d="M68 275 Q88 282 100 275 L96 400 Q92 450 84 500 Q76 512 66 505 Q62 460 64 400 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                    <path
-                      class="body-part"
-                      data-area="Leg"
-                      d="M120 275 Q132 282 152 275 L156 400 Q158 460 154 505 Q144 512 136 500 Q128 450 124 400 Z"
-                      onclick="selectBodyPart(this)"
-                    />
-                  </svg>
-                </div>
-                <div style="flex: 1; min-width: 220px">
-                  <div
-                    class="selected-display"
-                    id="selectedDisplay"
-                    data-i18n="noAreaSelected"
-                  >
-                    No area selected yet
-                  </div>
-                  <p
-                    class="muted"
-                    style="margin-bottom: 12px"
-                    data-i18n="orTapBelow"
-                  >
-                    Or tap a label:
-                  </p>
-                  <div class="area-list">
-                    <button
-                      class="area-chip"
-                      data-area="Head"
-                      data-i18n="areaHead"
-                      onclick="selectBodyByName('Head')"
-                    >
-                      Head
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Neck"
-                      data-i18n="areaNeck"
-                      onclick="selectBodyByName('Neck')"
-                    >
-                      Neck
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Chest"
-                      data-i18n="areaChest"
-                      onclick="selectBodyByName('Chest')"
-                    >
-                      Chest
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Abdomen"
-                      data-i18n="areaAbdomen"
-                      onclick="selectBodyByName('Abdomen')"
-                    >
-                      Abdomen
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Back"
-                      data-i18n="areaBack"
-                      onclick="selectBodyByName('Back')"
-                    >
-                      Back
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Arm"
-                      data-i18n="areaArm"
-                      onclick="selectBodyByName('Arm')"
-                    >
-                      Arm
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Elbow"
-                      data-i18n="areaElbow"
-                      onclick="selectBodyByName('Elbow')"
-                    >
-                      Elbow
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Hand"
-                      data-i18n="areaHand"
-                      onclick="selectBodyByName('Hand')"
-                    >
-                      Hand
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Leg"
-                      data-i18n="areaLeg"
-                      onclick="selectBodyByName('Leg')"
-                    >
-                      Leg
-                    </button>
-                    <button
-                      class="area-chip"
-                      data-area="Skin"
-                      data-i18n="areaSkin"
-                      onclick="selectBodyByName('Skin')"
-                    >
-                      Skin
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div class="action-row">
-                <button
-                  class="btn btn-secondary"
-                  onclick="requestExitCheck('home')"
-                  data-i18n="exitCheck"
-                >
-                  Exit check
-                </button>
-                <button
-                  class="btn btn-primary"
-                  id="btnToCamera"
-                  onclick="goToCamera()"
-                  disabled
-                  data-i18n="continue"
-                >
-                  Continue →
-                </button>
-              </div>
-            </div>
-          </section>
-
           <section class="screen" id="page-camera">
             <div class="check-card">
-              <div class="eyebrow" data-i18n="step2">
-                HEALTH CHECK · STEP 2/4
+              <div class="eyebrow" data-i18n="step1">
+                HEALTH CHECK · STEP 1/3
               </div>
               <h2 data-i18n="scanAffected">Scan affected area</h2>
               <p class="muted" data-i18n="positionArea">
                 Use live camera or upload a photo (optional).
               </p>
               <div class="progress">
-                <span class="active"></span><span class="active"></span
-                ><span></span><span></span>
+                <span class="active"></span><span></span><span></span>
               </div>
               <div class="camera-layout">
                 <div class="camera-box" id="cameraBox">
@@ -2583,7 +2390,7 @@
                   class="btn btn-secondary"
                   onclick="
                     stopCamera();
-                    openPage('health-check');
+                    requestExitCheck('home');
                   "
                   data-i18n="back"
                 >
@@ -2602,8 +2409,8 @@
 
           <section class="screen" id="page-ai-chat">
             <div class="check-card">
-              <div class="eyebrow" data-i18n="step3">
-                HEALTH CHECK · STEP 3/4
+              <div class="eyebrow" data-i18n="step2">
+                HEALTH CHECK · STEP 2/3
               </div>
               <h2 data-i18n="aiInterview">AI Health Interview</h2>
               <p class="muted" data-i18n="aiInterviewDesc">
@@ -2611,7 +2418,7 @@
               </p>
               <div class="progress">
                 <span class="active"></span><span class="active"></span
-                ><span class="active"></span><span></span>
+                ><span></span>
               </div>
               <div class="ai-chat-container">
                 <div class="ai-chat-header">
@@ -2680,8 +2487,8 @@
 
           <section class="screen" id="page-results">
             <div class="check-card">
-              <div class="eyebrow" data-i18n="step4">
-                HEALTH CHECK · STEP 4/4
+              <div class="eyebrow" data-i18n="step3">
+                HEALTH CHECK · STEP 3/3
               </div>
               <h2 data-i18n="referenceResult">Reference Result</h2>
               <p class="muted" data-i18n="resultsSub">
@@ -2689,11 +2496,10 @@
               </p>
               <div class="progress">
                 <span class="active"></span><span class="active"></span
-                ><span class="active"></span><span class="active"></span>
+                ><span class="active"></span>
               </div>
-              <!-- PAGE 1: condition first -->
               <div class="result-view active" id="resultViewMain">
-                <div class="result-disease-card">
+                <div class="result-combined-card">
                   <div
                     class="result-disease-label"
                     data-i18n="possibleCondition"
@@ -2703,39 +2509,42 @@
                   <div class="result-disease-name" id="resultDiseaseName">
                     —
                   </div>
-                  <p
-                    class="result-disease-note"
-                    data-i18n="possibleConditionNote"
-                    style="display: none"
-                  ></p>
-                </div>
 
-                <div
-                  class="result-card"
-                  id="whyCardMain"
-                  style="border-color: #ef9a9a; background: #fffafa"
-                >
                   <div class="result-section-label">
                     <span class="dot"></span>
-                    <span data-i18n="whyThisCondition"
-                      >Why we suggest this</span
-                    >
+                    <span data-i18n="explanation">Analysis</span>
                   </div>
-                  <ul
-                    class="result-chips"
-                    id="resultWhyChips"
-                    style="margin-top: 8px"
-                  ></ul>
-                </div>
+                  <p class="result-explain" id="resultExplanation">-</p>
 
-                <div class="result-action-card">
+                  <div class="result-combined-divider"></div>
+
                   <div class="result-section-label">
                     <span class="dot action"></span>
                     <span data-i18n="recommendedAction"
                       >Recommended action</span
                     >
                   </div>
-                  <p id="resultActionShort">-</p>
+                  <p class="result-action-text" id="resultAction">-</p>
+
+                  <div id="resultWarningSection" style="display: none">
+                    <div class="result-combined-divider"></div>
+                    <div class="result-section-label">
+                      <span class="dot warn"></span>
+                      <span data-i18n="warningSigns">Warning signs</span>
+                    </div>
+                    <ul class="result-warn-list" id="resultWarnings"></ul>
+                  </div>
+
+                  <div id="facilitiesCard" style="display: none">
+                    <div class="result-combined-divider"></div>
+                    <div class="result-section-label">
+                      <span class="dot warn"></span>
+                      <span data-i18n="nearbyFacilities"
+                        >Nearby emergency facilities</span
+                      >
+                    </div>
+                    <div id="resultFacilities"></div>
+                  </div>
                 </div>
 
                 <div class="action-row">
@@ -2745,105 +2554,6 @@
                     data-i18n="backHome"
                   >
                     Back to Home
-                  </button>
-                  <button
-                    class="btn btn-primary"
-                    onclick="showResultDetail()"
-                    data-i18n="viewAnalysis"
-                  >
-                    View detailed analysis →
-                  </button>
-                </div>
-              </div>
-
-              <!-- PAGE 2: detailed analysis (no supporting factors) -->
-              <div class="result-view" id="resultViewDetail">
-                <div class="result-card">
-                  <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span data-i18n="explanation">Analysis</span>
-                  </div>
-                  <p class="result-explain" id="resultExplanation">-</p>
-                </div>
-
-                <div
-                  class="result-card"
-                  style="border-color: #ef9a9a; background: #fffafa"
-                >
-                  <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span data-i18n="whyThisCondition"
-                      >Why we suggest this</span
-                    >
-                  </div>
-                  <ul
-                    class="result-chips"
-                    id="resultWhyChipsDetail"
-                    style="margin-top: 8px"
-                  ></ul>
-                </div>
-
-                <div class="result-action-card">
-                  <div class="result-section-label">
-                    <span class="dot action"></span>
-                    <span data-i18n="recommendedAction"
-                      >Recommended action</span
-                    >
-                  </div>
-                  <p id="resultAction">-</p>
-                </div>
-
-                <div
-                  class="result-card"
-                  style="border-color: #fecdd3; background: #fffafa"
-                >
-                  <div class="result-section-label">
-                    <span class="dot warn"></span>
-                    <span style="color: var(--danger)" data-i18n="warningSigns"
-                      >Warning signs</span
-                    >
-                  </div>
-                  <ul class="result-warn-list" id="resultWarnings"></ul>
-                </div>
-
-                <div
-                  class="result-card"
-                  id="facilitiesCard"
-                  style="display: none"
-                >
-                  <div class="result-section-label">
-                    <span class="dot warn"></span>
-                    <span data-i18n="nearbyFacilities"
-                      >Nearby emergency facilities</span
-                    >
-                  </div>
-                  <div id="resultFacilities"></div>
-                </div>
-
-                <div class="result-card">
-                  <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span data-i18n="summary">Summary</span>
-                  </div>
-                  <div class="result-summary-row">
-                    <div class="result-summary-pill">
-                      <label data-i18n="bodyArea">Body Area</label>
-                      <span id="resultBody">-</span>
-                    </div>
-                    <div class="result-summary-pill">
-                      <label data-i18n="yourAnswers">Your answers</label>
-                      <span id="resultAnswers">-</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="action-row">
-                  <button
-                    class="btn btn-secondary"
-                    onclick="showResultMain()"
-                    data-i18n="backToResult"
-                  >
-                    ← Back to result
                   </button>
                   <button
                     class="btn btn-primary"
@@ -3259,7 +2969,7 @@
       <div class="modal">
         <h3 data-i18n="exitTitle">Leave Health Check?</h3>
         <p data-i18n="exitText">
-          Leaving will clear selected area, answers and progress.
+          Leaving will clear your answers and progress.
         </p>
         <div class="modal-actions">
           <button
@@ -3376,7 +3086,6 @@
     <script>
       const API_BASE = "http://127.0.0.1:8000";
       let currentLang = "vi";
-      let selectedBodyArea = "";
       let ALL_SYMPTOMS = [];
       let selectedSymptoms = [];
       let DISEASES = [];
@@ -3964,10 +3673,28 @@
       };
 
       function setResultBtn(enabled) {
-        document.getElementById("btnToResult").disabled = !enabled;
+        const btn = document.getElementById("btnToResult");
         const hint = document.getElementById("resultHint");
-        if (hint) hint.style.display = enabled ? "none" : "block";
+
+        console.log("[RESULT BUTTON]", {
+          enabled,
+          buttonFound: !!btn,
+          assessmentFinished,
+          hasBackendResult: !!backendAssessmentResult,
+        });
+
+        if (!btn) {
+          console.error("Không tìm thấy btnToResult trong HTML");
+          return;
+        }
+
+        btn.disabled = !enabled;
+
+        if (hint) {
+          hint.style.display = enabled ? "none" : "block";
+        }
       }
+
       function setCheckActive(active) {
         isHealthCheckActive = active;
         document.getElementById("sidebar").classList.toggle("locked", active);
@@ -4013,8 +3740,6 @@
       }
 
       function clearHealthCheckData() {
-        selectedBodyArea = "";
-
         aiChatStep = 0;
         aiAnswers = [];
         aiFinished = false;
@@ -4058,36 +3783,21 @@
 
         setResultBtn(false);
 
-        document.querySelectorAll(".body-part").forEach((p) => {
-          p.classList.remove("selected");
-        });
-
-        document.querySelectorAll(".area-chip").forEach((c) => {
-          c.classList.remove("active");
-        });
-
-        const sel = document.getElementById("selectedDisplay");
-        if (sel) {
-          sel.innerText = translations[currentLang].noAreaSelected;
-        }
-
-        const btnCam = document.getElementById("btnToCamera");
-        if (btnCam) btnCam.disabled = true;
-
-        [
-          "resultDiseaseName",
-          "resultExplanation",
-          "resultAction",
-          "resultActionShort",
-          "resultBody",
-          "resultAnswers",
-        ].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.innerText = "—";
-        });
+        ["resultDiseaseName", "resultExplanation", "resultAction"].forEach(
+          (id) => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = "—";
+          },
+        );
 
         const warns = document.getElementById("resultWarnings");
         if (warns) warns.innerHTML = "";
+        const warningSection = document.getElementById("resultWarningSection");
+        if (warningSection) warningSection.style.display = "none";
+        const facilitiesCard = document.getElementById("facilitiesCard");
+        if (facilitiesCard) facilitiesCard.style.display = "none";
+        const facilitiesBox = document.getElementById("resultFacilities");
+        if (facilitiesBox) facilitiesBox.replaceChildren();
       }
 
       function isMobileLayout() {
@@ -4169,12 +3879,6 @@
           const key = el.getAttribute("data-i18n-placeholder");
           if (translations[lang][key]) el.placeholder = translations[lang][key];
         });
-        if (selectedBodyArea)
-          document.getElementById("selectedDisplay").innerText =
-            AREA_LABELS[lang][selectedBodyArea];
-        else
-          document.getElementById("selectedDisplay").innerText =
-            translations[lang].noAreaSelected;
         renderDiseaseGrid();
         renderHistory();
         const n = document.getElementById("topUserName").innerText;
@@ -4183,11 +3887,7 @@
             translations[lang].guest;
         // Refresh Result content if already on results page
         const resultsPage = document.getElementById("page-results");
-        if (
-          resultsPage &&
-          resultsPage.classList.contains("active") &&
-          selectedBodyArea
-        ) {
+        if (resultsPage && resultsPage.classList.contains("active")) {
           goToResult();
         }
       }
@@ -4239,35 +3939,9 @@
         clearHealthCheckData();
         setResultBtn(false);
         setCheckActive(true);
-        openPage("health-check");
+        openPage("camera");
 
         loadSymptomsFromAPI();
-      }
-
-      function selectBodyPart(el) {
-        selectBodyByName(el.getAttribute("data-area"));
-      }
-      function selectBodyByName(area) {
-        selectedBodyArea = area;
-        document
-          .querySelectorAll(".body-part")
-          .forEach((p) => p.classList.remove("selected"));
-        document
-          .querySelectorAll(".area-chip")
-          .forEach((c) => c.classList.remove("active"));
-        document
-          .querySelectorAll(`.body-part[data-area="${area}"]`)
-          .forEach((p) => p.classList.add("selected"));
-        document
-          .querySelectorAll(`.area-chip[data-area="${area}"]`)
-          .forEach((c) => c.classList.add("active"));
-        document.getElementById("selectedDisplay").innerText =
-          AREA_LABELS[currentLang][area];
-        document.getElementById("btnToCamera").disabled = false;
-      }
-      function goToCamera() {
-        if (!selectedBodyArea) return;
-        openPage("camera");
       }
 
       async function openCamera() {
@@ -4368,13 +4042,6 @@
 
         if (result.status === "NEEDS_CLARIFICATION") {
           currentBackendQuestion = result.nextAction?.question || null;
-
-          if (!currentBackendQuestion) {
-            console.error("Backend không trả về câu hỏi tiếp theo.");
-          }
-
-          // Không gọi askNextAIQuestion() tại đây.
-          // Hàm gọi API bên ngoài sẽ xử lý việc hiển thị câu hỏi.
           return;
         }
 
@@ -4389,16 +4056,19 @@
           assessmentFinished = true;
           aiFinished = true;
 
-          if (backendAssessmentResult) {
-            setResultBtn(true);
-            console.log("Backend assessment result:", backendAssessmentResult);
-          } else {
-            setResultBtn(false);
-            console.error(
-              "Backend báo COMPLETED nhưng không có assessmentResult:",
-              result,
-            );
-          }
+          console.log("RESULT OBJECT:", backendAssessmentResult);
+
+          setResultBtn(!!backendAssessmentResult);
+
+          const btn = document.getElementById("btnToResult");
+
+          console.log("BUTTON STATE AFTER UPDATE:", {
+            resultExists: !!backendAssessmentResult,
+            buttonExists: !!btn,
+            buttonDisabled: btn?.disabled,
+            assessmentFinished,
+            aiFinished,
+          });
 
           return;
         }
@@ -4408,18 +4078,26 @@
           result.status === "EMERGENCY_OVERRIDE"
         ) {
           currentBackendQuestion = null;
-          assessmentFinished = true;
-          aiFinished = true;
-          setResultBtn(false);
 
-          const emergencyResult =
+          backendAssessmentResult =
             result.nextAction?.assessmentResult ??
             result.assessmentResult ??
-            result;
+            null;
 
-          console.warn("Cảnh báo khẩn cấp:", emergencyResult);
+          assessmentFinished = true;
+          aiFinished = true;
 
-          // TODO: Gọi hàm hiển thị cảnh báo khẩn cấp của Frontend.
+          if (backendAssessmentResult) {
+            setResultBtn(true);
+            console.warn("Cảnh báo khẩn cấp:", backendAssessmentResult);
+          } else {
+            setResultBtn(false);
+            console.error(
+              "Backend không trả về emergency assessmentResult:",
+              result,
+            );
+          }
+
           return;
         }
 
@@ -4445,7 +4123,6 @@
 
         setResultBtn(false);
         console.log("START HEALTH CHECK:", {
-          selectedBodyArea,
           userProfile,
           assessmentSessionId,
           assessmentHistory,
@@ -4615,176 +4292,124 @@
       }
 
       function goToResult() {
-        const areaLabel =
-          AREA_LABELS[currentLang]?.[selectedBodyArea] ||
-          selectedBodyArea ||
-          "—";
+        console.log("GO TO RESULT WAS CALLED");
 
         const raw = backendAssessmentResult;
+
+        console.log("BACKEND RESULT:", raw);
 
         const toText = (value) => {
           if (typeof value === "string") return value;
           if (typeof value === "number") return String(value);
+
           if (Array.isArray(value)) {
             return value.map(toText).filter(Boolean).join("\n");
           }
+
+          if (value && typeof value === "object") {
+            return toText(
+              value.name ||
+                value.label ||
+                value.condition ||
+                value.description ||
+                value.message,
+            );
+          }
+
           return "";
         };
 
-        const aiResult = raw
-          ? {
-              disease_name:
-                toText(raw.disease_name) ||
-                toText(raw.diseaseName) ||
-                toText(raw.possibleConditions) ||
-                toText(raw.condition) ||
-                toText(raw.title) ||
-                (currentLang === "vi"
-                  ? "Kết quả đánh giá"
-                  : "Assessment result"),
+        const isEmergency = ["CRITICAL", "EMERGENCY"].includes(
+          toText(raw?.triageLevel).toUpperCase(),
+        );
 
-              explanation:
-                toText(raw.explanation) ||
-                toText(raw.summary) ||
-                toText(raw.description) ||
-                (currentLang === "vi"
-                  ? "Đây là kết quả tham khảo dựa trên thông tin đã cung cấp."
-                  : "This is an informational result based on the information provided."),
-
-              supporting_factors:
-                raw.supporting_factors ||
-                raw.supportingFactors ||
-                raw.factors ||
-                [],
-
-              uncertainty:
-                toText(raw.uncertainty) ||
-                toText(raw.limitations) ||
-                (currentLang === "vi"
-                  ? "Kết quả chỉ mang tính tham khảo, không thay thế chẩn đoán của nhân viên y tế."
-                  : "This result is informational and does not replace a medical diagnosis."),
-
-              recommended_action:
-                toText(raw.recommended_action) ||
-                toText(raw.recommendedAction) ||
-                toText(raw.recommendation) ||
-                toText(raw.recommendations) ||
-                toText(raw.next_steps) ||
-                (currentLang === "vi"
-                  ? "Nếu triệu chứng kéo dài, nặng lên hoặc khiến bạn lo lắng, hãy trao đổi với nhân viên y tế."
-                  : "If symptoms persist, worsen, or concern you, consult a healthcare professional."),
-
-              warning_signs:
-                raw.warning_signs || raw.warningSigns || raw.red_flags || [],
-
-              emergency_facilities:
-                raw.emergency_facilities || raw.emergencyFacilities || [],
-            }
-          : {
-              disease_name:
-                currentLang === "vi"
-                  ? "Chưa có kết quả đánh giá"
-                  : "No assessment result available",
-
-              explanation:
-                currentLang === "vi"
-                  ? "Hệ thống chưa nhận được kết quả từ Backend. Vui lòng hoàn thành đánh giá hoặc thử lại."
-                  : "The system has not received a result from the backend. Please complete the assessment or try again.",
-
-              supporting_factors: [],
-
-              uncertainty:
-                currentLang === "vi"
-                  ? "Không thể đưa ra nhận định khi chưa có kết quả đánh giá."
-                  : "An assessment cannot be provided without a result.",
-
-              recommended_action:
-                currentLang === "vi"
-                  ? "Vui lòng thử lại. Nếu có triệu chứng đáng lo ngại, hãy tìm hỗ trợ y tế."
-                  : "Please try again. Seek medical help if you have concerning symptoms.",
-
-              warning_signs: [],
-              emergency_facilities: [],
-            };
-
-        const factors = Array.isArray(aiResult.supporting_factors)
-          ? aiResult.supporting_factors
+        const conditions = Array.isArray(raw?.possibleConditions)
+          ? raw.possibleConditions
           : [];
 
-        const warnings = Array.isArray(aiResult.warning_signs)
-          ? aiResult.warning_signs
+        const recommendations = Array.isArray(raw?.recommendations)
+          ? raw.recommendations
           : [];
 
-        const facilities = Array.isArray(aiResult.emergency_facilities)
-          ? aiResult.emergency_facilities
+        const facilities = Array.isArray(raw?.emergencyFacilities)
+          ? raw.emergencyFacilities
           : [];
 
-        const setText = (id, value) => {
-          const el = document.getElementById(id);
-          if (el) el.innerText = toText(value);
+        const warnings = Array.isArray(raw?.warningSigns)
+          ? raw.warningSigns
+          : [];
+
+        const aiResult = {
+          disease_name: conditions.length
+            ? conditions.map(toText).filter(Boolean).join(", ")
+            : isEmergency
+              ? currentLang === "vi"
+                ? "Cảnh báo khẩn cấp"
+                : "Emergency warning"
+              : currentLang === "vi"
+                ? "Chưa đủ dữ liệu để định hướng bệnh cụ thể"
+                : "Insufficient data to identify possible conditions",
+
+          explanation:
+            toText(raw?.explanation) ||
+            (currentLang === "vi"
+              ? "Chưa có thông tin giải thích."
+              : "No explanation available."),
+
+          recommended_action:
+            recommendations.map(toText).filter(Boolean).join("\n") ||
+            (currentLang === "vi"
+              ? "Nếu triệu chứng kéo dài hoặc nặng lên, hãy trao đổi với nhân viên y tế."
+              : "Consult a healthcare professional if symptoms persist or worsen."),
+
+          uncertainty:
+            toText(raw?.uncertaintyDisclaimer) ||
+            (currentLang === "vi"
+              ? "Kết quả chỉ mang tính tham khảo, không thay thế chẩn đoán của nhân viên y tế."
+              : "This result is informational and does not replace a medical diagnosis."),
         };
 
-        setText("resultDiseaseName", aiResult.disease_name);
-        setText("resultExplanation", aiResult.explanation);
-        setText("resultAction", aiResult.recommended_action);
-        setText("resultActionShort", aiResult.recommended_action);
+        // Hiển thị nội dung an toàn bằng text node
+        const setFormattedText = (id, value) => {
+          const el = document.getElementById(id);
+
+          if (!el) {
+            console.error("Không tìm thấy phần tử:", id);
+            return;
+          }
+
+          el.replaceChildren();
+          el.textContent = toText(value);
+        };
+
+        setFormattedText("resultDiseaseName", aiResult.disease_name);
+        setFormattedText("resultExplanation", aiResult.explanation);
+        setFormattedText("resultAction", aiResult.recommended_action);
 
         // Hiển thị dấu hiệu cảnh báo
         const warningsEl = document.getElementById("resultWarnings");
+        const warningSection = document.getElementById("resultWarningSection");
+
         if (warningsEl) {
           warningsEl.replaceChildren();
 
-          const warningTexts = warnings
-            .map((warning) =>
+          warnings.forEach((warning) => {
+            const message =
               typeof warning === "string"
                 ? warning
-                : warning?.message || warning?.description || "",
-            )
-            .filter(Boolean);
+                : toText(warning?.message || warning?.description);
 
-          (warningTexts.length ? warningTexts : ["—"]).forEach((warning) => {
+            if (!message) return;
+
             const li = document.createElement("li");
-            li.textContent = warning;
+            li.textContent = message;
             warningsEl.appendChild(li);
           });
         }
 
-        // Hiển thị yếu tố giải thích kết quả
-        const renderFactors = (elementId) => {
-          const el = document.getElementById(elementId);
-          if (!el) return;
-
-          el.replaceChildren();
-
-          const factorTexts = factors
-            .map((factor) =>
-              typeof factor === "string"
-                ? factor
-                : factor?.description || factor?.label || "",
-            )
-            .filter(Boolean);
-
-          (factorTexts.length ? factorTexts : ["—"]).forEach((factor) => {
-            const li = document.createElement("li");
-            li.textContent = factor;
-            el.appendChild(li);
-          });
-        };
-
-        renderFactors("resultWhyChips");
-        renderFactors("resultWhyChipsDetail");
-
-        // Xác định mức độ khẩn cấp từ dữ liệu Backend
-        const triageLevel = toText(raw?.triageLevel).toUpperCase();
-        const isEmergency =
-          triageLevel === "CRITICAL" ||
-          triageLevel === "EMERGENCY" ||
-          facilities.length > 0 ||
-          /emergency|cấp cứu|115|khẩn cấp/i.test(
-            aiResult.recommended_action + " " + aiResult.explanation,
-          );
-
-        showResultToasts(isEmergency, aiResult.uncertainty);
+        if (warningSection) {
+          warningSection.style.display = warnings.length > 0 ? "block" : "none";
+        }
 
         // Hiển thị cơ sở y tế nếu Backend trả về
         const facCard = document.getElementById("facilitiesCard");
@@ -4793,7 +4418,7 @@
         if (facCard && facBox) {
           facBox.replaceChildren();
 
-          if (facilities.length) {
+          if (facilities.length > 0) {
             facCard.style.display = "block";
 
             facilities.forEach((facility) => {
@@ -4805,10 +4430,12 @@
               icon.textContent = "🏥";
 
               const content = document.createElement("div");
+
               const name = document.createElement("strong");
               name.textContent = facility.name || "";
 
               const details = document.createElement("small");
+
               const detailParts = [
                 facility.address,
                 facility.phone,
@@ -4819,6 +4446,7 @@
               ].filter(Boolean);
 
               details.textContent = detailParts.join(" · ");
+
               content.append(name, details);
               item.append(icon, content);
               facBox.appendChild(item);
@@ -4828,19 +4456,24 @@
           }
         }
 
-        // Thông tin vùng cơ thể và câu trả lời
-        setText("resultBody", areaLabel);
+        console.log("RESULT CONTENT RENDERED");
 
-        const resultAnswers = document.getElementById("resultAnswers");
-        if (resultAnswers) {
-          resultAnswers.innerText = Array.isArray(aiAnswers)
-            ? aiAnswers.join(" · ") || "—"
-            : "—";
-        }
+        // Hiển thị thông báo kết quả
+        showResultToasts(isEmergency, aiResult.uncertainty);
 
-        showResultMain();
         setCheckActive(false);
+
+        console.log("ABOUT TO OPEN RESULTS", {
+          backendAssessmentResult,
+          pageExists: !!document.getElementById("page-results"),
+        });
+
         openPage("results");
+
+        console.log(
+          "RESULT PAGE ACTIVE:",
+          document.getElementById("page-results")?.classList.contains("active"),
+        );
       }
 
       function dismissToast(id) {
@@ -4869,12 +4502,6 @@
       }
       function showResultMain() {
         document.getElementById("resultViewMain").classList.add("active");
-        document.getElementById("resultViewDetail").classList.remove("active");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-      function showResultDetail() {
-        document.getElementById("resultViewMain").classList.remove("active");
-        document.getElementById("resultViewDetail").classList.add("active");
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
@@ -5232,7 +4859,7 @@
               userId: userProfile.userId,
               age: age,
               gender: userProfile.gender,
-              primarySymptoms: [], // No symptom IDs are selected at this stage; selectedBodyArea is a body-region label.
+              primarySymptoms: [], // Symptom details are collected through the AI interview.
               patientLocation: {
                 city: "Hai Phong",
                 country: "Vietnam",
@@ -5269,6 +4896,10 @@
           const result = await response.json();
 
           console.log("Assessment response:", result);
+          console.log(
+            "FULL ASSESSMENT RESPONSE:",
+            JSON.stringify(result, null, 2),
+          );
           console.log("NEXT QUESTION ID:", result.nextAction?.question?.id);
           console.log(
             "NEXT QUESTION PROMPT:",

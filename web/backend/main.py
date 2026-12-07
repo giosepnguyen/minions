@@ -900,55 +900,49 @@ def convert_gemini_response(
         detail="Gemini trả về status không được hỗ trợ.",
     )
 
-def extract_confirmed_symptoms(db, conversation_history):
+def extract_confirmed_symptoms(
+    db: Session,
+    conversation_history: List[ConversationMessage],
+    primary_symptoms: Optional[List[str]] = None,
+) -> List[models.Symptoms]:
     """
-    Trích xuất triệu chứng đau khớp từ câu trả lời
-    của người dùng và đối chiếu với database.
+    Resolve explicitly selected symptom IDs/codes and symptom mentions
+    in user messages to rows in the symptoms table.
+
+    This is deterministic text matching, not clinical NLP. Negated or
+    historical mentions are excluded by the existing mention matcher.
     """
+    selected_by_id: Dict[int, models.Symptoms] = {}
 
-    confirmed_ids = set()
+    # 1. Resolve symptoms explicitly selected by the frontend.
+    # Accepts symptoms.id or symptom_data["symptom_id"] (e.g. SYM_001).
+    for symptom in get_symptoms_by_ids(db, primary_symptoms or []):
+        selected_by_id[symptom.id] = symptom
 
-    for message in conversation_history:
-        if message.role != "user":
-            continue
+    # 2. Match only user-authored conversation messages.
+    user_text = " ".join(
+        message.content.strip()
+        for message in conversation_history
+        if message.role.lower() == "user"
+        and message.content
+        and message.content.strip()
+    )
 
-        content = (message.content or "").lower().strip()
-
-        # Các cách diễn đạt đau đầu gối
-        knee_pain_phrases = [
-            "đau đầu gối",
-            "đau ở đầu gối",
-            "đau khớp gối",
-            "đau ở khớp gối",
-        ]
-
-        # Các cách diễn đạt phủ định
-        negative_phrases = [
-            "không đau đầu gối",
-            "không bị đau đầu gối",
-            "không đau ở đầu gối",
-            "không đau khớp gối",
-            "không bị đau khớp gối",
-        ]
-
-        has_knee_pain = any(
-            phrase in content for phrase in knee_pain_phrases
+    if user_text:
+        symptom_rows = db.query(models.Symptoms).all()
+        normalized_text = _normalize_medical_text(user_text)
+        mentions = _extract_symptom_mentions(
+            normalized_text,
+            symptom_rows,
         )
 
-        has_negation = any(
-            phrase in content for phrase in negative_phrases
-        )
+        for symptom_id, entry in mentions.items():
+            symptom = entry["symptom"]
+            selected_by_id[symptom_id] = symptom
 
-        if has_knee_pain and not has_negation:
-            confirmed_ids.add(109)
-
-    if not confirmed_ids:
-        return []
-
-    return (
-        db.query(models.Symptoms)
-        .filter(models.Symptoms.id.in_(confirmed_ids))
-        .all()
+    return sorted(
+        selected_by_id.values(),
+        key=lambda symptom: symptom.id,
     )
 
 @app.post(
@@ -961,12 +955,14 @@ def evaluate_health_assessment(
 ):
     """
     Main Health Check endpoint using Gemini.
-    Keeps the existing Frontend API contract.
+    Resolves selected symptom IDs/codes and user-described symptoms,
+    while keeping the existing Frontend API contract.
     """
 
     selected_symptoms = extract_confirmed_symptoms(
         db,
-        data.conversationHistory
+        data.conversationHistory,
+        data.userContext.primarySymptoms,
     )
     print("========== SELECTED SYMPTOMS ==========")
     print(selected_symptoms)
@@ -1001,11 +997,15 @@ def evaluate_health_assessment(
         print("\n========== GEMINI RAW RESPONSE ==========")
         print(ai_result)
     except Exception as exc:
-        print(f"Gemini service error: {exc}")
+        import traceback
+
+        print("========== GEMINI SERVICE ERROR ==========")
+        traceback.print_exc()
+
         raise HTTPException(
             status_code=503,
             detail="AI service is temporarily unavailable."
-        ) from exc
+            ) from exc
 
     result = convert_gemini_response(
         data.sessionId,
