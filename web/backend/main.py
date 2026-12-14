@@ -112,6 +112,20 @@ class Question(BaseModel):
     inputType: str
     options: Optional[List[str]] = None
 
+class SupportingFactor(BaseModel):
+    symptomId: int
+    symptomName: str
+    evidence: Optional[str] = None
+
+
+class PossibleCondition(BaseModel):
+    diseaseId: int
+    diseaseName: str
+    description: Optional[str] = None
+    supportingFactors: List[SupportingFactor] = Field(
+        default_factory=list
+    )
+
 
 class EmergencyFacility(BaseModel):
     name: str
@@ -119,21 +133,33 @@ class EmergencyFacility(BaseModel):
     phone: str
     distanceKm: float
 
-
 class AssessmentResult(BaseModel):
     triageLevel: Optional[str] = None
-    possibleConditions: Optional[List[str]] = None
+    possibleConditions: List[PossibleCondition] = Field(
+        default_factory=list
+    )
     explanation: Optional[str] = None
-    supportingFactors: Optional[List[str]] = None
-    recommendations: Optional[List[str]] = None
-    warningSigns: Optional[List[str]] = None
-    emergencyFacilities: Optional[List[EmergencyFacility]] = None
-
+    recommendations: List[str] = Field(
+        default_factory=list
+    )
+    warningSigns: List[str] = Field(
+        default_factory=list
+    )
+    emergencyFacilities: List[EmergencyFacility] = Field(
+        default_factory=list
+    )
 
 class NextAction(BaseModel):
     type: str
     question: Optional[Question] = None
     assessmentResult: Optional[AssessmentResult] = None
+
+class Question(BaseModel):
+    id: str
+    prompt: str
+    inputType: str
+    options: Optional[List[str]] = None
+
 
 
 class AIAssessmentOutput(BaseModel):
@@ -756,11 +782,262 @@ def evaluate_mock_assessment(
     return result
 
 
+
 def convert_gemini_response(
     session_id: str,
     ai_result: dict,
     candidate_diseases: list,
 ) -> dict:
+
+    status = ai_result.get("status")
+
+    urgency_map = {
+        "Low": "LOW",
+        "Moderate": "MEDIUM",
+        "High": "HIGH",
+        "Emergency": "CRITICAL",
+    }
+
+    urgency = urgency_map.get(
+        ai_result.get("urgency_level"),
+        "MEDIUM",
+    )
+
+    # ==========================================
+    # 1. IN PROGRESS
+    # ==========================================
+
+    if status == "IN_PROGRESS":
+        questions = ai_result.get("follow_up_questions", [])
+
+        if not isinstance(questions, list) or not questions:
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini không trả về câu hỏi hợp lệ.",
+            )
+
+        question = str(questions[0]).strip()
+
+        if not question:
+            raise HTTPException(
+                status_code=502,
+                detail="Câu hỏi Gemini bị trống.",
+            )
+
+        return {
+            "sessionId": session_id,
+            "status": "NEEDS_CLARIFICATION",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "QUESTION",
+                "question": {
+                    "id": "q_gemini",
+                    "prompt": question,
+                    "inputType": "TEXT",
+                    "options": None,
+                },
+                "assessmentResult": None,
+            },
+        }
+
+    # ==========================================
+    # 2. COMPLETED
+    # ==========================================
+
+    if status == "COMPLETED":
+
+        assessment = ai_result.get("assessment_result", {})
+
+        if not isinstance(assessment, dict):
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini trả về assessment_result không hợp lệ.",
+            )
+
+        # Chỉ sử dụng candidate hợp lệ từ database.
+        candidate_by_name = {
+            item["disease_name"].strip().casefold(): item
+            for item in candidate_diseases
+            if isinstance(item, dict)
+            and isinstance(item.get("disease_name"), str)
+            and item.get("disease_name").strip()
+            and item.get("disease_id") is not None
+        }
+
+        suspected = assessment.get("suspected_condition", [])
+
+        if not isinstance(suspected, list):
+            suspected = []
+
+        possible_conditions = []
+
+        for disease_name in suspected:
+
+            if not isinstance(disease_name, str):
+                continue
+
+            disease_name = disease_name.strip()
+
+            candidate = candidate_by_name.get(
+                disease_name.strip().casefold()
+            )
+            # Không cho phép Gemini tự thêm bệnh.
+            if candidate is None:
+                continue
+
+            matched_symptoms = candidate.get(
+                "matched_symptoms", []
+            )
+
+            mapping_evidence = candidate.get(
+                "mapping_evidence", []
+            )
+
+            if not isinstance(matched_symptoms, list):
+                matched_symptoms = []
+
+            if not isinstance(mapping_evidence, list):
+                mapping_evidence = []
+
+            evidence_by_symptom = {
+                item.get("symptom_id"): item
+                for item in mapping_evidence
+                if isinstance(item, dict)
+            }
+
+            supporting_factors = []
+
+            for symptom in matched_symptoms:
+
+                if not isinstance(symptom, dict):
+                    continue
+
+                symptom_id = symptom.get("symptom_id")
+
+                if symptom_id is None:
+                    continue
+
+                mapping = evidence_by_symptom.get(symptom_id, {})
+
+                # Chỉ sử dụng mapping đã verified.
+                if mapping.get("status") != "verified":
+                    continue
+
+                support_level = mapping.get("support_level")
+
+                evidence_text = "Verified database mapping"
+
+                if support_level:
+                    evidence_text += (
+                        f"; support level: {support_level}"
+                    )
+
+                supporting_factors.append({
+                    "symptomId": symptom_id,
+                    "symptomName": (
+                        symptom.get("symptom_name_vi")
+                        or symptom.get("symptom_name")
+                        or "Unknown symptom"
+                    ),
+                    "evidence": evidence_text,
+                })
+
+            possible_conditions.append({
+                "diseaseId": candidate["disease_id"],
+                "diseaseName": candidate["disease_name"],
+                "description": candidate.get("description"),
+                "supportingFactors": supporting_factors,
+            })
+
+            if len(possible_conditions) >= 2:
+                break
+
+        explanation_parts = [
+            assessment.get("reasoning", ""),
+            assessment.get("disease_overview", ""),
+            assessment.get("uncertainty_disclaimer", ""),
+        ]
+
+        explanation = "\n\n".join(
+            str(part).strip()
+            for part in explanation_parts
+            if isinstance(part, str) and part.strip()
+        )
+
+        next_steps = assessment.get("next_steps", [])
+
+        if isinstance(next_steps, str):
+            next_steps = [next_steps]
+
+        if not isinstance(next_steps, list):
+            next_steps = []
+
+        next_steps = [
+            item.strip()
+            for item in next_steps
+            if isinstance(item, str) and item.strip()
+        ]
+
+        return {
+            "sessionId": session_id,
+            "status": "COMPLETED",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "RESULT",
+                "question": None,
+                "assessmentResult": {
+                    "triageLevel": urgency,
+                    "possibleConditions": possible_conditions,
+                    "explanation": explanation,
+                    "recommendations": next_steps,
+                    "warningSigns": [],
+                    "emergencyFacilities": [],
+                },
+            },
+        }
+
+    # ==========================================
+    # 3. EMERGENCY OVERRIDE
+    # ==========================================
+
+    if status == "EMERGENCY_OVERRIDE":
+
+        recommended_action = ai_result.get(
+            "recommended_action", ""
+        )
+
+        recommendations = (
+            [recommended_action]
+            if isinstance(recommended_action, str)
+            and recommended_action.strip()
+            else []
+        )
+
+        return {
+            "sessionId": session_id,
+            "status": "EMERGENCY_REDIRECTIONS",
+            "confidenceScore": 0.0,
+            "nextAction": {
+                "type": "RESULT",
+                "question": None,
+                "assessmentResult": {
+                    "triageLevel": "CRITICAL",
+                    "possibleConditions": [],
+                    "explanation": ai_result.get(
+                        "emergency_message", ""
+                    ),
+                    "recommendations": recommendations,
+                    "warningSigns": [],
+                    "emergencyFacilities": [],
+                },
+            },
+        }
+
+    raise HTTPException(
+        status_code=502,
+        detail="Gemini trả về status không được hỗ trợ.",
+    )
+
     status = ai_result.get("status")
 
     urgency_map = {
@@ -949,14 +1226,13 @@ def extract_confirmed_symptoms(
     "/api/v1/assessment/evaluate",
     response_model=AIAssessmentOutput,
 )
+
 def evaluate_health_assessment(
     data: AIAssessmentInput,
     db: Session = Depends(get_db),
 ):
     """
     Main Health Check endpoint using Gemini.
-    Resolves selected symptom IDs/codes and user-described symptoms,
-    while keeping the existing Frontend API contract.
     """
 
     selected_symptoms = extract_confirmed_symptoms(
@@ -964,17 +1240,14 @@ def evaluate_health_assessment(
         data.conversationHistory,
         data.userContext.primarySymptoms,
     )
-    print("========== SELECTED SYMPTOMS ==========")
-    print(selected_symptoms)
 
-    print("CONFIRMED SYMPTOMS:", [
-    {
-        "id": s.id,
-        "name": s.name,
-        "name_vi": s.name_vi
-    }
-    for s in selected_symptoms
-])
+    print("\n========== SELECTED SYMPTOMS ==========")
+    for symptom in selected_symptoms:
+        print({
+            "id": symptom.id,
+            "name": symptom.name,
+            "name_vi": symptom.name_vi,
+        })
 
     symptom_context = build_symptom_context(selected_symptoms)
 
@@ -982,44 +1255,76 @@ def evaluate_health_assessment(
         data,
         selected_symptoms,
         symptom_context,
-        db
+        db,
     )
 
     candidate_diseases = gemini_input["candidate_diseases_db"]
-    print("CANDIDATE DISEASES:", candidate_diseases)
+
+    print("\n========== DATABASE CANDIDATES ==========")
+    print("TOTAL CANDIDATES:", len(candidate_diseases))
+
+    for candidate in candidate_diseases:
+        print({
+            "disease_id": candidate.get("disease_id"),
+            "disease_name": candidate.get("disease_name"),
+            "match_count": candidate.get("match_count"),
+            "matched_symptoms": candidate.get("matched_symptoms"),
+            "mapping_evidence": candidate.get("mapping_evidence"),
+        })
+
+    print("========================================\n")
 
     try:
-        ai_result = generate_healthguide_response(gemini_input)
+        print("\n========== GEMINI INPUT DEBUG ==========")
 
-        print("\n========== MAPPING COVERAGE ==========")
-        print(gemini_input.get("mapping_coverage"))
+        print("SELECTED SYMPTOMS:")
+        print(gemini_input["selected_symptoms"])
+
+        print("\nCANDIDATE DISEASES:")
+        print(gemini_input["candidate_diseases_db"])
+
+        print("\nCONVERSATION HISTORY:")
+        for message in gemini_input["conversation_history"]:
+            print(message)
+
+        print("\n========================================")
+
+        ai_result = generate_healthguide_response(gemini_input)
 
         print("\n========== GEMINI RAW RESPONSE ==========")
         print(ai_result)
+
+    # Các dòng xử lý kết quả hiện tại giữ nguyên
+
     except Exception as exc:
         import traceback
-
-        print("========== GEMINI SERVICE ERROR ==========")
         traceback.print_exc()
 
         raise HTTPException(
             status_code=503,
-            detail="AI service is temporarily unavailable."
-            ) from exc
+            detail="AI service is temporarily unavailable.",
+        ) from exc
+
+    print("\n========== MAPPING COVERAGE ==========")
+    print(gemini_input.get("mapping_coverage"))
+
+    print("\n========== GEMINI RAW RESPONSE ==========")
+    print(ai_result)
 
     result = convert_gemini_response(
         data.sessionId,
         ai_result,
-        candidate_diseases
+        candidate_diseases,
     )
 
     persist_conversation_history(
         db,
         data.sessionId,
-        data.conversationHistory
+        data.conversationHistory,
     )
 
     return result
+
 
 
 def build_gemini_input(data, selected_symptoms, symptom_context, db):
@@ -1594,12 +1899,39 @@ def get_diseases_by_chat(
         }
 
     symptom_rows = db.query(models.Symptoms).all()
+    print("\n===== SYMPTOM TERMS DEBUG =====")
+
+    for symptom in symptom_rows:
+        terms = _collect_symptom_terms(symptom)
+
+        if any(
+            keyword in term
+            for term in terms
+            for keyword in ["ho", "dom", "hong"]
+        ):
+            print({
+                "id": symptom.id,
+                "name": symptom.name,
+                "name_vi": symptom.name_vi,
+                "terms": terms,
+            })
+
+    print("===============================\n")
 
     # 1. Extract symptom mentions.
     mentions = _extract_symptom_mentions(
         normalized_text,
         symptom_rows,
     )
+    print("\n===== SYMPTOM EXTRACTION DEBUG =====")
+    print("USER TEXT:", user_text)
+    print("NORMALIZED TEXT:", normalized_text)
+    print("SYMPTOM ROW COUNT:", len(symptom_rows))
+    print("MATCHED SYMPTOMS:", {
+        symptom_id: entry["symptom"].name
+        for symptom_id, entry in mentions.items()
+    })
+    print("===================================\n")
 
     if not mentions:
         return {
