@@ -1,0 +1,102 @@
+[
+  {
+    "canonical_symptom_id": "SYM_001",
+    "symptom_group_id": "SYM_001",
+    "standard_name": "cough",
+    "common_name_vi": "Ho",
+    "matching_terms": [
+      "Ho"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_002",
+    "symptom_group_id": "SYM_002",
+    "standard_name": "shortness_of_breath",
+    "common_name_vi": "Khó thở",
+    "matching_terms": [
+      "Khó thở"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_011",
+    "symptom_group_id": "SYM_011",
+    "standard_name": "headache",
+    "common_name_vi": "Đau đầu",
+    "matching_terms": [
+      "Đau đầu"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_016",
+    "symptom_group_id": "SYM_016",
+    "standard_name": "fever",
+    "common_name_vi": "Sốt",
+    "matching_terms": [
+      "Sốt"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_017",
+    "symptom_group_id": "SYM_017",
+    "standard_name": "sore_throat",
+    "common_name_vi": "Đau họng",
+    "matching_terms": [
+      "Đau họng"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_019",
+    "symptom_group_id": "SYM_019",
+    "standard_name": "diarrhea",
+    "common_name_vi": "Tiêu chảy",
+    "matching_terms": [
+      "Tiêu chảy"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_024",
+    "symptom_group_id": "SYM_024",
+    "standard_name": "chest_pain",
+    "common_name_vi": "Đau ngực",
+    "matching_terms": [
+      "Đau ngực"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_025",
+    "symptom_group_id": "SYM_025",
+    "standard_name": "nasal_congestion",
+    "common_name_vi": "Nghẹt mũi",
+    "matching_terms": [
+      "Nghẹt mũi"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_037",
+    "symptom_group_id": "SYM_037",
+    "standard_name": "nausea",
+    "common_name_vi": "Buồn nôn",
+    "matching_terms": [
+      "Buồn nôn"
+    ],
+    "review_status": "pending"
+  },
+  {
+    "canonical_symptom_id": "SYM_053",
+    "symptom_group_id": "SYM_053",
+    "standard_name": "runny_nose",
+    "common_name_vi": "Sổ mũi",
+    "matching_terms": [
+      "Sổ mũi"
+    ],
+    "review_status": "pending"
+  }
+]

@@ -1,0 +1,66 @@
+{
+  "pipeline": "healthguide_data_cleaning_pipeline",
+  "pipeline_version": "1.0.0",
+  "started_at_utc": "2026-12-02T08:13:00.742407+00:00",
+  "completed_at_utc": "2026-12-02T08:13:00.949140+00:00",
+  "mode": "READ_ONLY_MYSQL_AND_SOURCE_FILES",
+  "source_files": {
+    "symptoms_csv": "data\\import\\exote\\symptoms_exote_2026-12-02_fixed.csv",
+    "disease_symptom_csv": "data\\disease_symptom.csv"
+  },
+  "counts": {
+    "source_symptom_records_valid": 345,
+    "source_symptom_records_rejected": 0,
+    "source_mapping_groups_valid": 75,
+    "source_mapping_groups_rejected": 0,
+    "source_mapping_entries_valid": 1507,
+    "source_unique_disease_codes": 75,
+    "source_unique_symptom_codes_in_mapping": 352,
+    "source_unique_disease_symptom_pairs": 1507,
+    "db_symptom_rows": 399,
+    "db_disease_rows": 75,
+    "db_disease_symptom_rows": 1507,
+    "db_unique_disease_symptom_pairs_from_mapping_data": 1507,
+    "questionnaire_unique_disease_symptom_pairs_scope_severity_question": 2451,
+    "questionnaire_pairs_not_in_source_scoring_mapping": 944,
+    "source_pairs_not_in_db": 0,
+    "db_pairs_not_in_source": 0,
+    "symptom_clean_union_rows": 399,
+    "symptom_status_counts": {
+      "MATCHED_DB_AND_SOURCE": 345,
+      "DB_ONLY_NOT_IN_CURRENT_EXOTE_CSV": 54
+    },
+    "mapping_status_counts": {
+      "MATCHES_EXISTING_DB_RELATION": 1507
+    },
+    "merge_hint_groups": 21,
+    "review_rows": 999,
+    "review_counts": {
+      "QUESTIONNAIRE_ASSOCIATION_NOT_IN_SCORING_MAPPING": 944,
+      "SYMPTOM_SOURCE_DB_COVERAGE_DIFFERENCE": 54,
+      "SPECIAL_SOURCE_DISEASE_CODE_DIS_078": 1
+    },
+    "rejected_rows": 0,
+    "duplicate_source_pairs": 0,
+    "outer_json_map_id_mismatches": 0,
+    "malformed_db_relation_rows": 0
+  },
+  "important_interpretation": [
+    "Structural consistency is not clinical validation.",
+    "All source mapping records retain their source status; draft is not upgraded.",
+    "Merge notes are exported as unverified hints and are never applied automatically.",
+    "Disease source codes are linked to internal disease IDs only through existing DB mapping_data.",
+    "Questionnaire related_disease_ids are compared separately and are not assumed to equal scored mappings.",
+    "The questionnaire comparison is limited to severity_question.answer_options.related_disease_ids.",
+    "Source text is preserved; this pipeline does not attempt speculative mojibake repair.",
+    "No INSERT, UPDATE, DELETE, ALTER, or DROP statements are executed."
+  ],
+  "outputs": [
+    "symptoms_clean.csv",
+    "symptom_merge_map.csv",
+    "disease_mapping_clean.csv",
+    "mapping_review.csv",
+    "mapping_rejected.csv",
+    "data_cleaning_report.json"
+  ]
+}
