@@ -11,6 +11,9 @@ import re
 import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+import base64
+import binascii
+from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from typing import Optional
 
 from database import engine, get_db
 import models
@@ -29,6 +33,13 @@ from services.candidate_disease_service import (
 from services.evidence_service import (
     get_evidence_by_symptom,
     get_evidence_by_disease_symptom,
+)
+from services.auth_service import (
+    create_access_token,
+    get_current_user,
+    hash_password,
+    token_ttl_days,
+    verify_password,
 )
 
 # =========================================================
@@ -97,6 +108,10 @@ class ConversationMessage(BaseModel):
     content: str
     timestamp: Optional[str] = None
 
+class AssessmentImage(BaseModel):
+    imageBase64: str
+    mimeType: str
+
 
 class AIAssessmentInput(BaseModel):
     sessionId: str
@@ -104,6 +119,7 @@ class AIAssessmentInput(BaseModel):
     conversationHistory: List[ConversationMessage] = Field(
         default_factory=list
     )
+    image: Optional[AssessmentImage] = None
 
 
 class Question(BaseModel):
@@ -121,6 +137,7 @@ class SupportingFactor(BaseModel):
 class PossibleCondition(BaseModel):
     diseaseId: int
     diseaseName: str
+    diseaseNameVi: Optional[str] = None
     description: Optional[str] = None
     supportingFactors: List[SupportingFactor] = Field(
         default_factory=list
@@ -869,9 +886,15 @@ def convert_gemini_response(
         if not isinstance(suspected, list):
             suspected = []
 
+        # Tên bệnh tiếng Việt để hiển thị (Gemini trả về cùng thứ tự).
+        suspected_vi = assessment.get("suspected_condition_vi", [])
+
+        if not isinstance(suspected_vi, list):
+            suspected_vi = []
+
         possible_conditions = []
 
-        for disease_name in suspected:
+        for disease_index, disease_name in enumerate(suspected):
 
             if not isinstance(disease_name, str):
                 continue
@@ -919,32 +942,47 @@ def convert_gemini_response(
 
                 mapping = evidence_by_symptom.get(symptom_id, {})
 
-                # Chỉ sử dụng mapping đã verified.
-                if mapping.get("status") != "verified":
+                mapping_status = mapping.get("status")
+
+                # Bỏ mapping không dùng được. Dữ liệu hiện chỉ có
+                # mapping "draft", nên vẫn dùng được nhưng phải nói rõ.
+                if mapping_status not in ("verified", "draft"):
                     continue
 
                 support_level = mapping.get("support_level")
 
-                evidence_text = "Verified database mapping"
+                symptom_label = (
+                    symptom.get("symptom_name_vi")
+                    or symptom.get("symptom_name")
+                    or "Triệu chứng chưa rõ tên"
+                )
+
+                evidence_text = f"Khớp triệu chứng: {symptom_label}"
 
                 if support_level:
-                    evidence_text += (
-                        f"; support level: {support_level}"
-                    )
+                    evidence_text += f" (mức hỗ trợ: {support_level})"
+
+                if mapping_status != "verified":
+                    evidence_text += " — dữ liệu ánh xạ chưa xác minh"
 
                 supporting_factors.append({
                     "symptomId": symptom_id,
-                    "symptomName": (
-                        symptom.get("symptom_name_vi")
-                        or symptom.get("symptom_name")
-                        or "Unknown symptom"
-                    ),
+                    "symptomName": symptom_label,
                     "evidence": evidence_text,
                 })
+
+            disease_name_vi = None
+
+            if disease_index < len(suspected_vi):
+                candidate_vi = suspected_vi[disease_index]
+
+                if isinstance(candidate_vi, str) and candidate_vi.strip():
+                    disease_name_vi = candidate_vi.strip()
 
             possible_conditions.append({
                 "diseaseId": candidate["disease_id"],
                 "diseaseName": candidate["disease_name"],
+                "diseaseNameVi": disease_name_vi,
                 "description": candidate.get("description"),
                 "supportingFactors": supporting_factors,
             })
@@ -1258,6 +1296,21 @@ def evaluate_health_assessment(
         db,
     )
 
+    print("\n========== IMAGE DEBUG ==========")
+
+    if data.image:
+        print("IMAGE PROVIDED: True")
+        print("IMAGE MIME TYPE:", data.image.mimeType)
+        print(
+            "IMAGE SIZE:",
+            len(gemini_input.get("_image_bytes", b"")),
+            "bytes"
+        )
+    else:
+        print("IMAGE PROVIDED: False")
+
+    print("=================================\n")
+
     candidate_diseases = gemini_input["candidate_diseases_db"]
 
     print("\n========== DATABASE CANDIDATES ==========")
@@ -1326,6 +1379,129 @@ def evaluate_health_assessment(
     return result
 
 
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
+
+ALLOWED_IMAGE_TYPES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+}
+
+
+def decode_assessment_image(image: AssessmentImage):
+    if image.mimeType not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported image format."
+        )
+
+    try:
+        image_bytes = base64.b64decode(
+            image.imageBase64,
+            validate=True,
+        )
+    except (binascii.Error, ValueError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Base64 image data."
+        )
+
+    if not image_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="Image is empty."
+        )
+
+    if len(image_bytes) > MAX_IMAGE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="Image size must not exceed 5 MB."
+        )
+
+    # Kiểm tra chữ ký file thực tế, không chỉ tin MIME type.
+    is_jpeg = image_bytes.startswith(b"\xff\xd8\xff")
+    is_png = image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    is_webp = (
+        len(image_bytes) >= 12
+        and image_bytes[:4] == b"RIFF"
+        and image_bytes[8:12] == b"WEBP"
+    )
+
+    valid_signatures = {
+        "image/jpeg": is_jpeg,
+        "image/png": is_png,
+        "image/webp": is_webp,
+    }
+
+    if not valid_signatures.get(image.mimeType, False):
+        raise HTTPException(
+            status_code=400,
+            detail="Image content does not match MIME type."
+        )
+
+    return image_bytes
+    
+
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
+
+ALLOWED_IMAGE_TYPES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+}
+
+
+def decode_assessment_image(image: AssessmentImage):
+    if image.mimeType not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported image format."
+        )
+
+    try:
+        image_bytes = base64.b64decode(
+            image.imageBase64,
+            validate=True,
+        )
+    except (binascii.Error, ValueError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Base64 image data."
+        )
+
+    if not image_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="Image is empty."
+        )
+
+    if len(image_bytes) > MAX_IMAGE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="Image size must not exceed 5 MB."
+        )
+
+    is_jpeg = image_bytes.startswith(b"\xff\xd8\xff")
+    is_png = image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    is_webp = (
+        len(image_bytes) >= 12
+        and image_bytes[:4] == b"RIFF"
+        and image_bytes[8:12] == b"WEBP"
+    )
+
+    valid_signatures = {
+        "image/jpeg": is_jpeg,
+        "image/png": is_png,
+        "image/webp": is_webp,
+    }
+
+    if not valid_signatures.get(image.mimeType, False):
+        raise HTTPException(
+            status_code=400,
+            detail="Image content does not match MIME type."
+        )
+
+    return image_bytes
 
 def build_gemini_input(data, selected_symptoms, symptom_context, db):
     candidate_diseases = build_candidate_diseases(
@@ -1350,7 +1526,7 @@ def build_gemini_input(data, selected_symptoms, symptom_context, db):
         and message.role in ("user", "assistant")
     ]
 
-    return {
+    gemini_input = {
         "user_context": {
             "user_id": data.userContext.userId,
             "age": data.userContext.age,
@@ -1375,6 +1551,23 @@ def build_gemini_input(data, selected_symptoms, symptom_context, db):
         "verified_facilities": [],
     }
 
+    # Thêm ảnh nếu người dùng gửi ảnh.
+    if data.image:
+        image_bytes = decode_assessment_image(data.image)
+
+        gemini_input["_image_bytes"] = image_bytes
+        gemini_input["_image_mime_type"] = data.image.mimeType
+
+        gemini_input["image_context"] = {
+            "image_provided": True,
+            "mime_type": data.image.mimeType,
+        }
+    else:
+        gemini_input["image_context"] = {
+            "image_provided": False,
+        }
+
+    return gemini_input
 
 # =========================================================
 # 9. SYMPTOM DEBUG / CONTEXT API ROUTES
@@ -2345,3 +2538,126 @@ def test_canonical_mapping(db: Session = Depends(get_db)):
         code: canonical_map.get(code, code)
         for code in test_codes
     }
+
+
+# =========================================================
+# 12. AUTHENTICATION
+# =========================================================
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class RegisterInput(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=72)
+    displayName: Optional[str] = Field(default=None, max_length=255)
+
+
+class LoginInput(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=1, max_length=72)
+
+
+class PublicUser(BaseModel):
+    id: int
+    email: str
+    displayName: Optional[str] = None
+
+
+class AuthResponse(BaseModel):
+    accessToken: str
+    tokenType: str = "bearer"
+    expiresInDays: int
+    user: PublicUser
+
+
+def _build_auth_response(user: models.User) -> AuthResponse:
+    return AuthResponse(
+        accessToken=create_access_token(user.id, user.email),
+        expiresInDays=token_ttl_days(),
+        user=PublicUser(
+            id=user.id,
+            email=user.email,
+            displayName=user.display_name,
+        ),
+    )
+
+
+@app.post("/api/v1/auth/register", response_model=AuthResponse)
+def register_user(
+    data: RegisterInput,
+    db: Session = Depends(get_db),
+):
+    email = data.email.strip().lower()
+
+    if not EMAIL_PATTERN.match(email):
+        raise HTTPException(status_code=422, detail="Email is not valid.")
+
+    existing = db.query(models.User).filter(models.User.email == email).first()
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="This email is already registered.",
+        )
+
+    display_name = (data.displayName or "").strip() or None
+
+    user = models.User(
+        email=email,
+        password_hash=hash_password(data.password),
+        display_name=display_name,
+    )
+
+    try:
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create the account.",
+        ) from exc
+
+    return _build_auth_response(user)
+
+
+@app.post("/api/v1/auth/login", response_model=AuthResponse)
+def login_user(
+    data: LoginInput,
+    db: Session = Depends(get_db),
+):
+    email = data.email.strip().lower()
+
+    user = db.query(models.User).filter(models.User.email == email).first()
+
+    if not user or not verify_password(data.password, user.password_hash):
+        raise HTTPException(
+            status_code=401,
+            detail="Email or password is not correct.",
+        )
+
+    user.last_login_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    try:
+        db.commit()
+        db.refresh(user)
+    except SQLAlchemyError:
+        db.rollback()
+
+    return _build_auth_response(user)
+
+
+@app.get("/api/v1/auth/me", response_model=PublicUser)
+def read_current_user(current_user: models.User = Depends(get_current_user)):
+    return PublicUser(
+        id=current_user.id,
+        email=current_user.email,
+        displayName=current_user.display_name,
+    )
+
+
+@app.post("/api/v1/auth/logout")
+def logout_user(current_user: models.User = Depends(get_current_user)):
+    # Stateless token: the client deletes it. The route only confirms the user.
+    return {"ok": True}

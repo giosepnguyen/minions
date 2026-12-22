@@ -1524,6 +1524,40 @@
         border-color: var(--green);
         box-shadow: 0 0 0 3px var(--ring);
       }
+      .chat-image-chip {
+        position: relative;
+        flex: 0 0 auto;
+        align-self: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        background: #fff;
+      }
+      .chat-image-chip img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .chat-image-remove {
+        position: absolute;
+        top: 1px;
+        right: 1px;
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.75);
+        color: #fff;
+        font-size: 11px;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
 
       .result-card {
         background: white;
@@ -6338,6 +6372,200 @@
     </style>
   </head>
   <body class="is-home">
+    <style>
+      .auth-gate {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15, 38, 32, 0.55);
+        backdrop-filter: blur(4px);
+      }
+      .auth-gate[hidden] {
+        display: none;
+      }
+      .auth-card {
+        width: 100%;
+        max-width: 420px;
+        background: var(--white, #fff);
+        border: 1px solid var(--border, #e3f1ea);
+        border-radius: 18px;
+        padding: 26px 24px;
+        box-shadow: 0 24px 60px rgba(15, 38, 32, 0.25);
+        font-family: "Be Vietnam Pro", system-ui, sans-serif;
+        color: var(--text, #24352f);
+      }
+      .auth-title {
+        margin: 0 0 4px;
+        font-family: "Lora", Georgia, serif;
+        font-size: 1.5rem;
+        color: var(--green, #1b5c49);
+      }
+      .auth-sub {
+        margin: 0 0 18px;
+        font-size: 0.9rem;
+        color: var(--muted, #64786f);
+      }
+      .auth-tabs {
+        display: flex;
+        gap: 6px;
+        padding: 4px;
+        margin-bottom: 16px;
+        background: var(--green-light, #eff9f4);
+        border-radius: 12px;
+      }
+      .auth-tabs button {
+        flex: 1;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--muted, #64786f);
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+      .auth-tabs button.active {
+        background: var(--white, #fff);
+        color: var(--green, #1b5c49);
+        box-shadow: 0 2px 8px rgba(15, 38, 32, 0.1);
+      }
+      .auth-field {
+        display: block;
+        margin-bottom: 12px;
+      }
+      .auth-field[hidden] {
+        display: none;
+      }
+      .auth-field span {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .auth-field input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border, #e3f1ea);
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-family: inherit;
+        color: inherit;
+        background: #fff;
+      }
+      .auth-field input:focus {
+        outline: 2px solid var(--green-mid, #319e80);
+        outline-offset: 1px;
+      }
+      .auth-error {
+        margin: 4px 0 10px;
+        font-size: 0.85rem;
+        color: #c0392b;
+      }
+      .auth-error[hidden] {
+        display: none;
+      }
+      .auth-submit {
+        width: 100%;
+        padding: 11px 14px;
+        border: 0;
+        border-radius: 11px;
+        background: var(--green, #1b5c49);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+      .auth-submit:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .auth-foot {
+        margin: 14px 0 0;
+        font-size: 0.78rem;
+        color: var(--muted, #64786f);
+        text-align: center;
+      }
+      .auth-logout {
+        border: 1px solid var(--border, #e3f1ea);
+        background: var(--white, #fff);
+        color: var(--muted, #64786f);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .auth-logout:hover {
+        color: var(--green, #1b5c49);
+        border-color: var(--green-mid, #319e80);
+      }
+    </style>
+    <div id="authGate" class="auth-gate" hidden>
+      <div
+        class="auth-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="authTitle"
+      >
+        <h2 class="auth-title" id="authTitle">HealthGuide AI</h2>
+        <p class="auth-sub" id="authSub">Đăng nhập để dùng HealthGuide.</p>
+        <div class="auth-tabs">
+          <button
+            type="button"
+            id="authTabLogin"
+            class="active"
+            onclick="authSwitchTab('login')"
+          >
+            Đăng nhập
+          </button>
+          <button
+            type="button"
+            id="authTabRegister"
+            onclick="authSwitchTab('register')"
+          >
+            Đăng ký
+          </button>
+        </div>
+        <form id="authForm" onsubmit="return authSubmit(event)" novalidate>
+          <label class="auth-field" id="authNameField" hidden>
+            <span>Họ tên</span>
+            <input id="authName" type="text" autocomplete="name" maxlength="255" />
+          </label>
+          <label class="auth-field">
+            <span>Email</span>
+            <input
+              id="authEmail"
+              type="email"
+              autocomplete="email"
+              maxlength="255"
+              required
+            />
+          </label>
+          <label class="auth-field">
+            <span>Mật khẩu</span>
+            <input
+              id="authPassword"
+              type="password"
+              autocomplete="current-password"
+              minlength="8"
+              maxlength="72"
+              required
+            />
+          </label>
+          <p class="auth-error" id="authError" hidden></p>
+          <button type="submit" class="auth-submit" id="authSubmitBtn">
+            Đăng nhập
+          </button>
+        </form>
+        <p class="auth-foot">
+          Thông tin bạn nhập chỉ dùng để trả lời kết quả sức khỏe.
+        </p>
+      </div>
+    </div>
     <svg
       aria-hidden="true"
       width="0"
@@ -6785,6 +7013,14 @@
             <strong id="topUserName">Khách</strong>
             <div class="avatar" id="topAvatar">K</div>
           </div>
+          <button
+            type="button"
+            class="auth-logout"
+            onclick="authLogout()"
+            title="Đăng xuất"
+          >
+            Đăng xuất
+          </button>
           <button
             type="button"
             class="nav-hide-btn"
@@ -9571,6 +9807,17 @@
                 <div class="ai-chat-messages" id="aiChatMessages"></div>
                 <div class="quick-replies" id="quickReplies"></div>
                 <div class="ai-chat-input">
+                  <div class="chat-image-chip" id="chatImageChip" hidden>
+                    <img id="chatImageThumb" alt="Ảnh đã dán" />
+                    <button
+                      type="button"
+                      class="chat-image-remove"
+                      aria-label="Xóa ảnh"
+                      onclick="removeChatImage()"
+                    >
+                      ×
+                    </button>
+                  </div>
                   <input
                     id="aiChatInput"
                     data-i18n-placeholder="chatPlaceholder"
@@ -10579,7 +10826,13 @@
       let isHealthCheckActive = false;
       let pendingNavigate = null;
       let lastResult = null;
-      const API_BASE = "https://minions-backend-8ylw.onrender.com";
+      // Local page uses the local backend. Online page uses the Render backend.
+      const API_BASE = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(
+        window.location.hostname,
+      )
+        ? "http://127.0.0.1:8001"
+        : "https://minions-backend-8ylw.onrender.com";
+      window.HG_API_BASE = API_BASE;
       const MOCK_SESSION_ID = new URLSearchParams(window.location.search).get(
         "mockSessionId",
       );
@@ -12422,6 +12675,7 @@
         if (typeof closeTopNav === "function") closeTopNav();
         window.scrollTo({ top: 0, behavior: "smooth" });
         if (pageId === "profile") loadProfile();
+        if (pageId === "ai-chat") syncChatImageChip();
         if (pageId === "history") renderHistory();
         if (isHealthCheckActive) saveHealthCheckDraft(pageId);
       }
@@ -14750,6 +15004,97 @@
         reader.readAsDataURL(file);
       }
 
+      /* ---------- Dán ảnh vào ô chat ---------- */
+      function syncChatImageChip() {
+        const chip = document.getElementById("chatImageChip");
+        const thumb = document.getElementById("chatImageThumb");
+        if (!chip || !thumb) return;
+        if (capturedImage) {
+          thumb.src = capturedImage;
+          chip.hidden = false;
+        } else {
+          thumb.removeAttribute("src");
+          chip.hidden = true;
+        }
+      }
+
+      function setCapturedImage(dataUrl) {
+        capturedImage = dataUrl || "";
+        const img = document.getElementById("uploadedImage");
+        if (img) img.src = capturedImage;
+        const box = document.getElementById("cameraBox");
+        const placeholder = document.getElementById("cameraPlaceholder");
+        if (box && placeholder) {
+          box.classList.toggle("has-image", Boolean(capturedImage));
+          placeholder.style.display = capturedImage ? "none" : "block";
+        }
+        syncChatImageChip();
+        if (isHealthCheckActive) saveHealthCheckDraft();
+      }
+
+      function removeChatImage() {
+        setCapturedImage("");
+      }
+
+      function readFileAsDataUrl(file) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onload = function () {
+            resolve(String(reader.result || ""));
+          };
+          reader.onerror = function () {
+            reject(reader.error || new Error("read failed"));
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function prepareChatImage(file) {
+        const raw = await readFileAsDataUrl(file);
+        if (/^data:image\/(?:jpeg|png|webp);base64,/.test(raw)) return raw;
+        // Chuyển định dạng khác (gif, bmp...) sang JPEG để backend nhận được.
+        return new Promise(function (resolve, reject) {
+          const image = new Image();
+          image.onload = function () {
+            const maxSide = 1600;
+            const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(image.width * scale) || 1;
+            canvas.height = Math.round(image.height * scale) || 1;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.9));
+          };
+          image.onerror = reject;
+          image.src = raw;
+        });
+      }
+
+      function handleChatPaste(event) {
+        const items = event.clipboardData && event.clipboardData.items;
+        if (!items) return;
+        const imageItem = Array.from(items).find(function (item) {
+          return (
+            item.kind === "file" && String(item.type).startsWith("image/")
+          );
+        });
+        if (!imageItem) return;
+        const file = imageItem.getAsFile();
+        if (!file) return;
+        event.preventDefault();
+        prepareChatImage(file)
+          .then(function (dataUrl) {
+            setCapturedImage(dataUrl);
+          })
+          .catch(function () {});
+      }
+
+      document
+        .getElementById("aiChatInput")
+        ?.addEventListener("paste", handleChatPaste);
+
       function goToAIChat() {
         stopCamera();
         openPage("ai-chat");
@@ -14987,6 +15332,14 @@
           button.disabled = pending || aiFinished;
         });
       }
+      function toAssessmentImage(dataUrl) {
+        const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(
+          String(dataUrl || ""),
+        );
+        if (!match) return null;
+        return { mimeType: match[1], imageBase64: match[2] };
+      }
+
       async function requestNextMockTurn(ageOverride = null) {
         if (assessmentRequestPending || aiFinished) return;
         const profileAgeValue = Number(
@@ -15064,8 +15417,10 @@
                     ? selectedBodyZones.map((zone) => bodyZoneLabel(zone))
                     : [getSelectedAreaLabel()],
                   patientLocation: null,
-                  ...(capturedImage ? { imageBase64: capturedImage } : {}),
                 },
+                ...(toAssessmentImage(capturedImage)
+                  ? { image: toAssessmentImage(capturedImage) }
+                  : {}),
                 conversationHistory: assessmentHistory
                   .filter(
                     (message) =>
@@ -15191,7 +15546,9 @@
               };
             if (!item || typeof item !== "object") return null;
             const name = resultToText(
-              item.diseaseName ||
+              item.diseaseNameVi ||
+                item.disease_name_vi ||
+                item.diseaseName ||
                 item.disease_name ||
                 item.name ||
                 item.condition ||
@@ -15674,6 +16031,17 @@
               .filter((item) => item && item !== explanationValue),
           ),
         ];
+        // Nếu máy chủ không gửi yếu tố hỗ trợ, tách phần giải thích
+        // thành từng ý để mục "Vì sao" không chỉ có một câu chung.
+        if (!result.supporting_factors.length) {
+          result.supporting_factors = String(
+            result.explanation || "",
+          )
+            .split(/\n{2,}|(?<=[.!?])\s+/)
+            .map((item) => item.trim())
+            .filter((item) => item.length > 25)
+            .slice(0, 5);
+        }
         result.recommended_action = resultToList(
           result.recommended_action ||
             result.recommendations ||
@@ -18181,6 +18549,205 @@
         }
         window.addEventListener("scroll", sync, { passive: true });
         sync();
+      })();
+    </script>
+    <script id="authClient">
+      (function () {
+        const TOKEN_KEY = "hg_auth_token";
+        const USER_KEY = "hg_auth_user";
+        let mode = "login";
+
+        function apiBase() {
+          return (
+            window.HG_API_BASE ||
+            (/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(
+              window.location.hostname,
+            )
+              ? "http://127.0.0.1:8001"
+              : "https://minions-backend-8ylw.onrender.com")
+          );
+        }
+
+        function getToken() {
+          try {
+            return localStorage.getItem(TOKEN_KEY) || "";
+          } catch (e) {
+            return "";
+          }
+        }
+
+        function saveSession(data) {
+          try {
+            localStorage.setItem(TOKEN_KEY, data.accessToken || "");
+            localStorage.setItem(USER_KEY, JSON.stringify(data.user || {}));
+          } catch (e) {}
+        }
+
+        function clearSession() {
+          try {
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+          } catch (e) {}
+        }
+
+        function showGate(show) {
+          const gate = document.getElementById("authGate");
+          if (!gate) return;
+          gate.hidden = !show;
+          document.body.style.overflow = show ? "hidden" : "";
+        }
+
+        function applyUser(user) {
+          const name =
+            (user && (user.displayName || user.email)) || "";
+          if (!name) return;
+          const label = document.getElementById("topUserName");
+          if (label) label.innerText = name;
+          const avatar = document.getElementById("topAvatar");
+          if (avatar && !avatar.querySelector("img")) {
+            avatar.innerText = name.charAt(0).toUpperCase();
+          }
+        }
+
+        function setError(message) {
+          const box = document.getElementById("authError");
+          if (!box) return;
+          box.innerText = message || "";
+          box.hidden = !message;
+        }
+
+        function readDetail(payload, fallback) {
+          if (!payload) return fallback;
+          const detail = payload.detail;
+          if (typeof detail === "string") return detail;
+          if (Array.isArray(detail) && detail.length) {
+            return detail[0].msg || fallback;
+          }
+          return fallback;
+        }
+
+        window.authSwitchTab = function (next) {
+          mode = next === "register" ? "register" : "login";
+          const isRegister = mode === "register";
+          document
+            .getElementById("authTabLogin")
+            .classList.toggle("active", !isRegister);
+          document
+            .getElementById("authTabRegister")
+            .classList.toggle("active", isRegister);
+          document.getElementById("authNameField").hidden = !isRegister;
+          document.getElementById("authSubmitBtn").innerText = isRegister
+            ? "Tạo tài khoản"
+            : "Đăng nhập";
+          document.getElementById("authSub").innerText = isRegister
+            ? "Tạo tài khoản mới để dùng HealthGuide."
+            : "Đăng nhập để dùng HealthGuide.";
+          document.getElementById("authPassword").autocomplete = isRegister
+            ? "new-password"
+            : "current-password";
+          setError("");
+        };
+
+        window.authSubmit = async function (event) {
+          if (event) event.preventDefault();
+          const email = (document.getElementById("authEmail").value || "").trim();
+          const password = document.getElementById("authPassword").value || "";
+          const name = (document.getElementById("authName").value || "").trim();
+          const button = document.getElementById("authSubmitBtn");
+
+          if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+            setError("Email chưa đúng. Ví dụ: ten@email.com");
+            return false;
+          }
+
+          if (password.length < 8) {
+            setError("Mật khẩu phải có ít nhất 8 ký tự.");
+            return false;
+          }
+
+          setError("");
+          button.disabled = true;
+
+          const isRegister = mode === "register";
+          const url =
+            apiBase() +
+            (isRegister ? "/api/v1/auth/register" : "/api/v1/auth/login");
+          const body = isRegister
+            ? { email: email, password: password, displayName: name || null }
+            : { email: email, password: password };
+
+          try {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            });
+
+            const payload = await response.json().catch(function () {
+              return null;
+            });
+
+            if (!response.ok) {
+              let message = readDetail(payload, "Không đăng nhập được.");
+              if (response.status === 409) {
+                message = "Email này đã được đăng ký. Hãy đăng nhập.";
+              } else if (response.status === 401) {
+                message = "Email hoặc mật khẩu không đúng.";
+              }
+              setError(message);
+              button.disabled = false;
+              return false;
+            }
+
+            saveSession(payload);
+            applyUser(payload.user);
+            document.getElementById("authPassword").value = "";
+            showGate(false);
+          } catch (e) {
+            setError("Không kết nối được máy chủ. Kiểm tra backend đang chạy.");
+          }
+
+          button.disabled = false;
+          return false;
+        };
+
+        window.authLogout = function () {
+          const token = getToken();
+          clearSession();
+          if (token) {
+            fetch(apiBase() + "/api/v1/auth/logout", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + token },
+            }).catch(function () {});
+          }
+          showGate(true);
+          window.authSwitchTab("login");
+        };
+
+        async function boot() {
+          const token = getToken();
+
+          if (!token) {
+            showGate(true);
+            return;
+          }
+
+          try {
+            const response = await fetch(apiBase() + "/api/v1/auth/me", {
+              headers: { Authorization: "Bearer " + token },
+            });
+
+            if (!response.ok) throw new Error("unauthorized");
+
+            applyUser(await response.json());
+            showGate(false);
+          } catch (e) {
+            clearSession();
+            showGate(true);
+          }
+        }
+
+        boot();
       })();
     </script>
   </body>

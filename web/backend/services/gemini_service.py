@@ -1,12 +1,12 @@
-import time
-from google.genai import errors
 
+import time
 import os
 import json
-from pathlib import Path
 
+from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
+from google.genai import errors, types
 
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -29,21 +29,47 @@ def load_system_prompt() -> str:
     return PROMPT_PATH.read_text(encoding="utf-8")
 
 
-
-def generate_healthguide_response(
-    input_data: dict,
-) -> dict:
+def generate_healthguide_response(input_data: dict) -> dict:
     if client is None:
         raise RuntimeError("GEMINI_API_KEY chưa được cấu hình.")
 
     system_prompt = load_system_prompt()
 
+    # Tách ảnh khỏi dữ liệu JSON.
+    # Hai key nội bộ này sẽ được main.py bổ sung khi người dùng gửi ảnh.
+    image_bytes = input_data.get("_image_bytes")
+    image_mime_type = input_data.get("_image_mime_type")
+
+    # Không đưa bytes ảnh vào json.dumps().
+    text_input = {
+        key: value
+        for key, value in input_data.items()
+        if key not in ("_image_bytes", "_image_mime_type")
+    }
+
     request_content = (
         "Dưới đây là dữ liệu đầu vào của phiên đánh giá:\n"
-        + json.dumps(input_data, ensure_ascii=False, default=str)
+        + json.dumps(
+            text_input,
+            ensure_ascii=False,
+            default=str
+        )
     )
 
-    # Retry tối đa 2 lần nếu Gemini trả về 503
+    # Gemini nhận văn bản và ảnh trong cùng một request.
+    contents = [types.Part.from_text(text=request_content)]
+
+    if image_bytes:
+        if not image_mime_type:
+            raise ValueError("Thiếu MIME type của ảnh.")
+
+        contents.append(
+            types.Part.from_bytes(
+                data=image_bytes,
+                mime_type=image_mime_type
+            )
+        )
+
     response = None
     max_attempts = 3
 
@@ -51,7 +77,7 @@ def generate_healthguide_response(
         try:
             response = client.models.generate_content(
                 model=MODEL,
-                contents=request_content,
+                contents=contents,
                 config={
                     "system_instruction": system_prompt,
                     "response_mime_type": "application/json",
@@ -84,6 +110,8 @@ def generate_healthguide_response(
         ) from exc
 
     if not isinstance(result, dict):
-        raise RuntimeError("Kết quả Gemini phải là một JSON object.")
+        raise RuntimeError(
+            "Kết quả Gemini phải là một JSON object."
+        )
 
     return result

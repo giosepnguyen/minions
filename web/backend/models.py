@@ -377,3 +377,48 @@ class ChatHistory(Base):
         nullable=True,
         server_default=text("CURRENT_TIMESTAMP")
     )
+
+
+# ==========================================
+# 10. USERS
+# ==========================================
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        autoincrement=True
+    )
+
+    email = Column(
+        String(255),
+        nullable=False,
+        unique=True
+    )
+
+    password_hash = Column(
+        String(255),
+        nullable=False
+    )
+
+    display_name = Column(
+        String(255),
+        nullable=True
+    )
+
+    terms_accepted_at = Column(
+        DateTime,
+        nullable=True
+    )
+
+    created_at = Column(
+        DateTime,
+        nullable=True,
+        server_default=text("CURRENT_TIMESTAMP")
+    )
+
+    last_login_at = Column(
+        DateTime,
+        nullable=True
+    )

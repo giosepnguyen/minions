@@ -30,10 +30,12 @@ if not all([DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME]):
         "Required: DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME"
     )
 
-if not CA_CERT_PATH.is_file():
-    raise FileNotFoundError(
-        f"TiDB CA certificate not found: {CA_CERT_PATH}"
-    )
+if CA_CERT_PATH.is_file():
+    ssl_context = ssl.create_default_context(cafile=str(CA_CERT_PATH))
+else:
+    # Render does not keep the CA file. The TiDB CA (ISRG Root X1)
+    # is already in the system trust store.
+    ssl_context = ssl.create_default_context()
 
 DATABASE_URL = URL.create(
     drivername="mysql+pymysql",
@@ -42,10 +44,6 @@ DATABASE_URL = URL.create(
     host=DB_HOST,
     port=int(DB_PORT),
     database=DB_NAME,
-)
-
-ssl_context = ssl.create_default_context(
-    cafile=str(CA_CERT_PATH)
 )
 
 engine = create_engine(
