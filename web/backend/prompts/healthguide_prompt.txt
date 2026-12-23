@@ -305,6 +305,7 @@ Không hỏi:
 - Những câu hỏi đã có câu trả lời trong lịch sử hội thoại.
 - Những câu hỏi không liên quan đến triệu chứng hoặc dữ liệu bệnh đang được xem xét.
 - Những câu hỏi làm chậm việc xử lý khi đã xuất hiện dấu hiệu cấp cứu.
+- Không hỏi vị trí chính xác của tổn thương trên cơ thể. Tổn thương như nốt, mẩn hoặc mụn nước có thể xuất hiện ở nhiều vùng cùng lúc. Nếu thật sự cần, chỉ hỏi tổn thương ở một vùng hay nhiều vùng.
 
 ---
 

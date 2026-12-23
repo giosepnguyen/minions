@@ -6489,19 +6489,75 @@
         color: var(--muted, #64786f);
         text-align: center;
       }
-      .auth-logout {
+      .nav-user-menu {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .nav-avatar-btn {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-radius: 50%;
+        background: #e4e6eb;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: border-color 0.2s;
+      }
+      .nav-avatar-btn:hover,
+      .nav-avatar-btn[aria-expanded="true"] {
+        border-color: #fff;
+      }
+      .nav-avatar-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .nav-user-list {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        z-index: 120;
+        min-width: 200px;
+        padding: 6px;
+        background: #fff;
         border: 1px solid var(--border, #e3f1ea);
-        background: var(--white, #fff);
-        color: var(--muted, #64786f);
-        border-radius: 999px;
-        padding: 5px 12px;
-        font-size: 0.78rem;
+        border-radius: 14px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .nav-user-list[hidden] {
+        display: none;
+      }
+      .nav-user-item {
+        display: block;
+        width: 100%;
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 9px;
+        background: none;
+        color: #1f2d28;
+        font-family: inherit;
+        font-size: 0.85rem;
         font-weight: 600;
+        text-align: left;
+        text-decoration: none;
         cursor: pointer;
       }
-      .auth-logout:hover {
-        color: var(--green, #1b5c49);
-        border-color: var(--green-mid, #319e80);
+      .nav-user-item:hover {
+        background: #f0f7f4;
+      }
+      .nav-user-item.danger {
+        color: #c0392b;
+      }
+      .nav-user-item.danger:hover {
+        background: #fdecea;
       }
     </style>
     <div id="authGate" class="auth-gate" hidden>
@@ -7011,16 +7067,38 @@
           </div>
           <div class="user-mini">
             <strong id="topUserName">Khách</strong>
-            <div class="avatar" id="topAvatar">K</div>
           </div>
-          <button
-            type="button"
-            class="auth-logout"
-            onclick="authLogout()"
-            title="Đăng xuất"
-          >
-            Đăng xuất
-          </button>
+          <div class="nav-user-menu" id="navUserMenu">
+            <button
+              type="button"
+              class="nav-avatar-btn"
+              id="topAvatar"
+              onclick="toggleUserMenu(event)"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-label="Tài khoản"
+              title="Tài khoản"
+            >
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23e4e6eb'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%239aa3af'/%3E%3Cpath d='M6 38c0-7.7 6.3-13 14-13s14 5.3 14 13z' fill='%239aa3af'/%3E%3C/svg%3E" alt="" />
+            </button>
+            <div class="nav-user-list" id="navUserList" hidden>
+              <button
+                type="button"
+                class="nav-user-item"
+                onclick="goToMyProfile()"
+              >
+                Hồ sơ của tôi
+              </button>
+              <a class="nav-user-item" href="tel:115">Gọi cấp cứu</a>
+              <button
+                type="button"
+                class="nav-user-item danger"
+                onclick="closeUserMenu(); authLogout()"
+              >
+                Đăng xuất
+              </button>
+            </div>
+          </div>
           <button
             type="button"
             class="nav-hide-btn"
@@ -10087,10 +10165,6 @@
                   </div>
                   <div class="result-summary-row">
                     <div class="result-summary-pill">
-                      <label data-i18n="bodyArea">Body Area</label>
-                      <span id="resultBody">-</span>
-                    </div>
-                    <div class="result-summary-pill">
                       <label data-i18n="yourAnswers">Your answers</label>
                       <span id="resultAnswers">-</span>
                     </div>
@@ -12213,7 +12287,7 @@
             "Bạn đã bỏ qua một số thông tin. Kết quả có thể kém chính xác hơn.",
           resultStatusRef: "Đánh giá tham khảo",
           resultStatusUrgent: "Cần chú ý / khẩn cấp",
-          possibleCondition: "Tình trạng có thể liên quan",
+          possibleCondition: "Bạn có thể bị",
           possibleConditionNote: "",
           whyThisCondition: "Vì sao nghĩ bạn có thể bị bệnh đó",
           explanation: "Phân tích",
@@ -12327,6 +12401,29 @@
           .getElementById("checkLockBanner")
           .classList.toggle("show", active);
       }
+      function closeUserMenu() {
+        const list = document.getElementById("navUserList");
+        const btn = document.getElementById("topAvatar");
+        if (list) list.hidden = true;
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      }
+      function toggleUserMenu(event) {
+        if (event) event.stopPropagation();
+        const list = document.getElementById("navUserList");
+        const btn = document.getElementById("topAvatar");
+        if (!list) return;
+        const open = list.hidden;
+        list.hidden = !open;
+        if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      function goToMyProfile() {
+        closeUserMenu();
+        tryNavigate("profile");
+      }
+      document.addEventListener("click", function (event) {
+        if (!event.target.closest || !event.target.closest("#navUserMenu"))
+          closeUserMenu();
+      });
       function tryNavigate(pageId) {
         if (
           pageId === "health-check" &&
@@ -12454,7 +12551,6 @@
           "resultExplanation",
           "resultAction",
           "resultActionShort",
-          "resultBody",
           "resultAnswers",
         ].forEach((id) => {
           const el = document.getElementById(id);
@@ -15236,8 +15332,12 @@
       function sendAIChatMessage() {
         const input = document.getElementById("aiChatInput");
         const text = input.value.trim();
-        if (!text || aiFinished || assessmentRequestPending) return;
-        answerWithQuick(text);
+        // Cho phép gửi khi người dùng chỉ dán ảnh, không gõ chữ.
+        const imageOnlyText =
+          currentLang === "vi" ? "Ảnh tôi vừa gửi" : "The photo I just sent";
+        const question = text || (capturedImage ? imageOnlyText : "");
+        if (!question || aiFinished || assessmentRequestPending) return;
+        answerWithQuick(question);
       }
       function addUserMessage(text) {
         const msg = document.createElement("div");
@@ -15534,6 +15634,13 @@
           : [resultToText(value)];
         return list.map((item) => String(item || "").trim()).filter(Boolean);
       }
+      function cleanFactorText(text) {
+        return String(text || "")
+          .replace(/^\s*Khớp triệu chứng:\s*/i, "")
+          .replace(/\s*\(mức hỗ trợ:[^)]*\)/gi, "")
+          .replace(/\s*—\s*dữ liệu ánh xạ chưa xác minh/gi, "")
+          .trim();
+      }
       function normalizeConditionList(value) {
         const source = Array.isArray(value) ? value : [];
         return source
@@ -15579,14 +15686,20 @@
                   factor.label ||
                   factor.symptom,
               );
-              const evidence = resultToText(
-                factor.evidence ||
-                  factor.reason ||
-                  factor.detail ||
-                  factor.description,
+              const evidence = cleanFactorText(
+                resultToText(
+                  factor.evidence ||
+                    factor.reason ||
+                    factor.detail ||
+                    factor.description,
+                ),
               );
+              const sameText =
+                symptom &&
+                evidence &&
+                evidence.toLowerCase() === symptom.toLowerCase();
               const text =
-                symptom && evidence
+                symptom && evidence && !sameText
                   ? `${symptom}: ${evidence}`
                   : symptom || evidence;
               if (text) supportingFactors.push(text);
@@ -15781,7 +15894,6 @@
             apiResponse = await fixtureResponse.json();
           } catch (error) {
             renderResultError(error.message || "Không tải được dữ liệu Mock.");
-            document.getElementById("resultBody").innerText = areaLabel || "—";
             document.getElementById("resultAnswers").innerText =
               aiAnswers.join(" · ") || "—";
             showResultMain();
@@ -15903,7 +16015,6 @@
                 ? "Chưa thể tải kết quả kiểm tra. Vui lòng thử lại."
                 : "The check result could not be loaded. Please try again."),
           );
-          document.getElementById("resultBody").innerText = areaLabel || "—";
           document.getElementById("resultAnswers").innerText =
             aiAnswers.join(" · ") || "—";
           showResultMain();
@@ -16011,7 +16122,7 @@
           "";
         if (!isUrgentResult)
           result.disease_name =
-            conditionNames.join(" · ") ||
+            conditionNames.join(" / ") ||
             resultToText(result.disease_name || result.suspected_condition) ||
             (currentLang === "vi"
               ? "Chưa đủ thông tin để gợi ý tình trạng"
@@ -16027,7 +16138,7 @@
                   result.reasoning,
               ),
             ]
-              .map((item) => String(item || "").trim())
+              .map((item) => cleanFactorText(String(item || "").trim()))
               .filter((item) => item && item !== explanationValue),
           ),
         ];
@@ -16264,7 +16375,6 @@
           facBox.innerHTML = "";
         }
 
-        document.getElementById("resultBody").innerText = areaLabel || "—";
         document.getElementById("resultAnswers").innerText =
           aiAnswers.join(" · ") || "—";
 
@@ -16291,8 +16401,7 @@
           const badge =
             document.getElementById("resultDiseaseName")?.innerText?.trim() ||
             "";
-          const area =
-            document.getElementById("resultBody")?.innerText?.trim() || "";
+          const area = String(areaLabel || "").trim();
           const ans =
             document.getElementById("resultAnswers")?.innerText?.trim() || "";
           const note = area + (ans ? " · " + ans.slice(0, 60) : "");

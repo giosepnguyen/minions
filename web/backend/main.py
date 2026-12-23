@@ -949,26 +949,17 @@ def convert_gemini_response(
                 if mapping_status not in ("verified", "draft"):
                     continue
 
-                support_level = mapping.get("support_level")
-
                 symptom_label = (
                     symptom.get("symptom_name_vi")
                     or symptom.get("symptom_name")
                     or "Triệu chứng chưa rõ tên"
                 )
 
-                evidence_text = f"Khớp triệu chứng: {symptom_label}"
-
-                if support_level:
-                    evidence_text += f" (mức hỗ trợ: {support_level})"
-
-                if mapping_status != "verified":
-                    evidence_text += " — dữ liệu ánh xạ chưa xác minh"
-
+                # Chỉ hiển thị tên triệu chứng khớp. Không hiển thị
+                # nhãn kỹ thuật (mức hỗ trợ, trạng thái ánh xạ).
                 supporting_factors.append({
                     "symptomId": symptom_id,
                     "symptomName": symptom_label,
-                    "evidence": evidence_text,
                 })
 
             disease_name_vi = None
