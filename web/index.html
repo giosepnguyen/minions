@@ -1504,6 +1504,16 @@
         transform: translateY(-1px);
         box-shadow: 0 2px 8px rgba(24, 105, 86, 0.12);
       }
+      .quick-reply.active {
+        background: var(--green);
+        border-color: var(--green);
+        color: #fff;
+        font-weight: 600;
+      }
+      .quick-reply-other {
+        border-style: dashed;
+        color: var(--text-muted, #5b6b66);
+      }
       .ai-chat-input {
         padding: 12px 14px;
         border-top: 1px solid var(--border);
@@ -9903,6 +9913,7 @@
                   />
                   <button
                     class="btn btn-primary"
+                    id="btnSendAIChat"
                     onclick="sendAIChatMessage()"
                     data-i18n="send"
                   >
@@ -15295,24 +15306,56 @@
         setResultBtn(false);
         saveHealthCheckDraft("ai-chat");
       }
+      function getSelectedQuickOptions() {
+        return Array.from(
+          document.querySelectorAll("#quickReplies .quick-reply.option.active"),
+        ).map((button) => button.dataset.value || button.textContent);
+      }
       function renderBackendQuestionOptions(question) {
         const quick = document.getElementById("quickReplies");
+        if (!quick) return;
         quick.replaceChildren();
         const options = Array.isArray(question?.options)
           ? question.options
           : [];
+        if (!options.length) return;
+        const isSingle =
+          String(question?.inputType || "").toUpperCase() === "SINGLE_CHOICE";
         options.forEach((option) => {
           const value =
             typeof option === "string"
               ? option
-              : option.label || option.value || option.text || "";
+              : option?.label || option?.value || option?.text || "";
           if (!value) return;
           const button = document.createElement("button");
-          button.className = "quick-reply";
+          button.type = "button";
+          button.className = "quick-reply option";
+          button.dataset.value = value;
           button.textContent = value;
-          button.onclick = () => answerWithQuick(value);
+          button.onclick = () => {
+            if (assessmentRequestPending || aiFinished) return;
+            if (isSingle) {
+              quick
+                .querySelectorAll(".quick-reply.option")
+                .forEach((item) => item.classList.remove("active"));
+            }
+            button.classList.toggle("active");
+          };
           quick.appendChild(button);
         });
+        const other = document.createElement("button");
+        other.type = "button";
+        other.className = "quick-reply quick-reply-other";
+        other.textContent =
+          currentLang === "vi" ? "Khác (tự nhập)" : "Other (type it)";
+        other.onclick = () => {
+          if (assessmentRequestPending || aiFinished) return;
+          quick
+            .querySelectorAll(".quick-reply.option")
+            .forEach((item) => item.classList.remove("active"));
+          document.getElementById("aiChatInput")?.focus();
+        };
+        quick.appendChild(other);
       }
       function answerWithQuick(text) {
         if (assessmentRequestPending || aiFinished) return;
@@ -15332,10 +15375,14 @@
       function sendAIChatMessage() {
         const input = document.getElementById("aiChatInput");
         const text = input.value.trim();
+        const picked = getSelectedQuickOptions();
         // Cho phép gửi khi người dùng chỉ dán ảnh, không gõ chữ.
         const imageOnlyText =
           currentLang === "vi" ? "Ảnh tôi vừa gửi" : "The photo I just sent";
-        const question = text || (capturedImage ? imageOnlyText : "");
+        const question =
+          text ||
+          (picked.length ? picked.join(", ") : "") ||
+          (capturedImage ? imageOnlyText : "");
         if (!question || aiFinished || assessmentRequestPending) return;
         answerWithQuick(question);
       }

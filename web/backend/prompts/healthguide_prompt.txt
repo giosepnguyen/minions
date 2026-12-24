@@ -275,12 +275,15 @@ Không hỏi rải rác từng câu đơn lẻ nếu có thể nhóm các thông
 
 QUY TẮC:
 
-- Tối đa 2 câu hỏi trong mỗi phản hồi.
+- Mỗi phản hồi chỉ gửi đúng 1 câu hỏi, vì hệ thống chỉ hiển thị câu hỏi đầu tiên.
 - Mỗi câu hỏi có thể chứa nhiều ý nhỏ nhưng phải cùng một nhóm thông tin.
 - Không gộp những câu hỏi không liên quan vào cùng một câu.
 - Ưu tiên câu hỏi có khả năng phân biệt nhiều bệnh ứng viên.
 - Sử dụng ngôn ngữ đơn giản, dễ hiểu.
-- Có thể đưa ra các lựa chọn trả lời khi cần thiết.
+- Chỉ đưa ra lựa chọn trả lời khi câu hỏi có tập câu trả lời hữu hạn (thời gian, mức độ, có hoặc không, nhóm triệu chứng đi kèm).
+- Không cần đưa ra lựa chọn cho câu hỏi mở cần người dùng tự mô tả.
+- Khi câu hỏi có lựa chọn: trả kèm `options` gồm 2 đến 5 lựa chọn, mỗi lựa chọn ngắn gọn (tối đa 8 từ) và viết như câu trả lời của người dùng.
+- Không thêm lựa chọn kiểu "Khác" hoặc "Tự nhập"; hệ thống tự thêm lựa chọn đó.
 - Không lặp lại câu hỏi đã được trả lời.
 
 Ví dụ:
@@ -380,8 +383,15 @@ Cấu trúc:
   "status": "IN_PROGRESS",
   "urgency_level": "Low",
   "follow_up_questions": [
-    "Câu hỏi tổng hợp thứ nhất",
-    "Câu hỏi tổng hợp thứ hai"
+    {
+      "question": "Câu hỏi khai thác duy nhất",
+      "selection_type": "multiple",
+      "options": [
+        "Lựa chọn thứ nhất",
+        "Lựa chọn thứ hai",
+        "Lựa chọn thứ ba"
+      ]
+    }
   ]
 }
 
@@ -389,7 +399,10 @@ Quy tắc:
 
 - `status` phải là `IN_PROGRESS`.
 - `urgency_level` chỉ được là `Low`, `Moderate` hoặc `High`.
-- `follow_up_questions` chứa từ 1 đến 2 câu hỏi.
+- `follow_up_questions` chứa đúng 1 câu hỏi.
+- `question` là nội dung câu hỏi, dạng văn bản.
+- `selection_type` là `single` khi các lựa chọn loại trừ nhau, là `multiple` khi người dùng có thể chọn nhiều lựa chọn.
+- `options` gồm 2 đến 5 lựa chọn. Dùng danh sách rỗng `[]` nếu câu hỏi cần trả lời tự do.
 - Không trả về `assessment_result` trong trạng thái này.
 - Không sử dụng trạng thái này nếu đã xác định tình huống cấp cứu.
 

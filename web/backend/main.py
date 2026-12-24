@@ -237,6 +237,72 @@ ASSESSMENT_QUESTIONS = [
 # 4. COMMON RESPONSE HELPERS
 # =========================================================
 
+def normalize_ai_question(raw_question: Any) -> Dict[str, Any]:
+    """Chuẩn hóa câu hỏi Gemini thành object câu hỏi mà frontend đọc được."""
+
+    prompt = ""
+    raw_options = []
+    selection_type = "multiple"
+
+    if isinstance(raw_question, dict):
+        prompt = str(
+            raw_question.get("question")
+            or raw_question.get("prompt")
+            or ""
+        ).strip()
+        raw_options = (
+            raw_question.get("options")
+            or raw_question.get("choices")
+            or raw_question.get("answer_options")
+            or []
+        )
+        selection = str(
+            raw_question.get("selection_type")
+            or raw_question.get("selectionType")
+            or ""
+        ).strip().casefold()
+        if selection in {"single", "one", "single_choice"}:
+            selection_type = "single"
+    else:
+        prompt = str(raw_question or "").strip()
+
+    options: List[str] = []
+
+    if isinstance(raw_options, list):
+        for item in raw_options:
+            if isinstance(item, dict):
+                label = (
+                    item.get("label")
+                    or item.get("text")
+                    or item.get("value")
+                    or ""
+                )
+            else:
+                label = item
+            label = str(label or "").strip()
+            if not label:
+                continue
+            if label.casefold() in {value.casefold() for value in options}:
+                continue
+            options.append(label)
+            if len(options) >= 5:
+                break
+
+    if len(options) < 2:
+        options = []
+
+    return {
+        "id": "q_gemini",
+        "prompt": prompt,
+        "inputType": (
+            "SINGLE_CHOICE"
+            if selection_type == "single"
+            else "MULTIPLE_CHOICE"
+        ),
+        "options": options or None,
+    }
+
+
 def question_response(
     session_id: str,
     question: Dict[str, Any],
@@ -833,9 +899,9 @@ def convert_gemini_response(
                 detail="Gemini không trả về câu hỏi hợp lệ.",
             )
 
-        question = str(questions[0]).strip()
+        question = normalize_ai_question(questions[0])
 
-        if not question:
+        if not question["prompt"]:
             raise HTTPException(
                 status_code=502,
                 detail="Câu hỏi Gemini bị trống.",
@@ -847,12 +913,7 @@ def convert_gemini_response(
             "confidenceScore": 0.0,
             "nextAction": {
                 "type": "QUESTION",
-                "question": {
-                    "id": "q_gemini",
-                    "prompt": question,
-                    "inputType": "TEXT",
-                    "options": None,
-                },
+                "question": question,
                 "assessmentResult": None,
             },
         }
@@ -1090,9 +1151,9 @@ def convert_gemini_response(
                 detail="Gemini không trả về câu hỏi hợp lệ.",
             )
 
-        question = str(questions[0]).strip()
+        question = normalize_ai_question(questions[0])
 
-        if not question:
+        if not question["prompt"]:
             raise HTTPException(
                 status_code=502,
                 detail="Câu hỏi Gemini bị trống.",
@@ -1104,12 +1165,7 @@ def convert_gemini_response(
             "confidenceScore": 0.0,
             "nextAction": {
                 "type": "QUESTION",
-                "question": {
-                    "id": "q_gemini",
-                    "prompt": question,
-                    "inputType": "TEXT",
-                    "options": None,
-                },
+                "question": question,
                 "assessmentResult": None,
             },
         }
