@@ -19574,6 +19574,11 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       body.is-home .topbar.is-scrolled{background:#fff;border-bottom-color:var(--border)}
 
       body.is-chat .ai-chat-input{position:relative;z-index:3}
+      /* Khung chat luôn cao đúng màn hình: thanh nhập nằm sát đáy, không còn khoảng trắng dưới */
+      body.is-chat #page-ai-chat .ai-chat-container{height:100% !important;min-height:0 !important;max-height:none !important;flex:1 1 auto}
+      body.is-chat #page-ai-chat .ai-chat-messages{flex:1 1 auto;min-height:0 !important}
+      body.is-chat #page-ai-chat .check-card{height:100%}
+      body.is-chat #page-ai-chat.active{animation:none}
     </style>
     <script>
       (function () {
