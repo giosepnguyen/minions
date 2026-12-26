@@ -15431,7 +15431,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
               ? "Bạn có thể mô tả thêm triệu chứng không?"
               : "Could you describe your symptoms in more detail?"),
         );
-        showChatQuestionCard(prompt);
+        addAssistantMessage(prompt);
         if (addToHistory)
           assessmentHistory.push({
             role: "assistant",
@@ -15553,7 +15553,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       }
       function answerWithQuick(text) {
         if (assessmentRequestPending || aiFinished) return;
-        flushChatQuestionToTranscript();
         addUserMessage(text);
         aiAnswers.push(text);
         assessmentHistory.push({
