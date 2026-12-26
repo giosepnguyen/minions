@@ -4894,40 +4894,13 @@
       body {
         background: #fff;
       }
-      .md-announce {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 320;
-        height: 44px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 20px;
-        padding: 0 24px;
-        background: #141c26;
-        color: #c6d2dc;
-        font-size: 13.5px;
-        letter-spacing: 0.005em;
-        text-align: center;
-      }
-      .md-announce a {
-        color: #93e0bb;
-        font-weight: 600;
-        text-decoration: none;
-        white-space: nowrap;
-      }
-      .md-announce a:hover {
-        color: #fff;
-        text-decoration: underline;
-      }
+      
 
       /* the nav strip floats over the hero photo */
       .sidebar,
       .sidebar.collapsed {
         position: fixed !important;
-        top: 44px;
+        top: 0;
         left: 0;
         right: 0;
         bottom: auto;
@@ -5172,9 +5145,11 @@
       .md-hero {
         position: relative;
         display: flex;
-        align-items: flex-end;
-        min-height: 0;
-        padding: 176px 0 80px;
+        align-items: center;
+        min-height: 100vh;
+        min-height: 100svh;
+        min-height: 100dvh;
+        padding: 140px 0 84px;
         color: #fff;
         background-color: #12251f;
         background-image:
@@ -5224,6 +5199,20 @@
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
+      }
+      .md-hero-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 18px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #8fe3b8;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .md-hero-link:hover {
+        color: #fff;
       }
       .md-btn-primary,
       .md-btn-ghost {
@@ -5405,19 +5394,8 @@
         }
       }
       @media (max-width: 860px) {
-        .md-announce {
-          height: 38px;
-          font-size: 12px;
-          gap: 10px;
-          padding: 0 14px;
-        }
-        .md-announce span {
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
         .sidebar {
-          top: 38px;
+          top: 0;
           height: 64px !important;
           min-height: 64px !important;
           padding: 0 14px !important;
@@ -5435,7 +5413,7 @@
         }
         .nav-dropdown {
           position: fixed;
-          top: 102px;
+          top: 70px;
           left: 10px;
           right: 10px;
           width: auto;
@@ -5445,11 +5423,12 @@
           display: none;
         }
         body:not(.is-home) .main {
-          padding-top: 102px;
+          padding-top: 70px;
         }
         .md-hero {
-          min-height: 0;
-          padding: 132px 0 60px;
+          min-height: 100vh;
+          min-height: 100svh;
+          padding: 96px 0 56px;
         }
         .md-hero-inner {
           padding: 0 20px;
@@ -5482,7 +5461,9 @@
       }
       @media (max-width: 600px) {
         .md-hero {
-          padding: 120px 0 52px;
+          min-height: 100vh;
+          min-height: 100svh;
+          padding: 96px 0 44px;
         }
         .md-hero h1 {
           font-size: 28px;
@@ -7052,18 +7033,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         id="sidebarOverlay"
         onclick="closeMobileSidebar()"
       ></div>
-      <div class="md-announce" id="mdAnnounce">
-        <span data-i18n="mdAnnounce"
-          >Chăm sóc bạn từng bước – Bắt đầu kiểm tra sức khỏe ngay hôm
-          nay!</span
-        >
-        <a
-          href="javascript:void(0)"
-          onclick="startHealthCheck()"
-          data-i18n="mdAnnounceLink"
-          >Kiểm tra ngay →</a
-        >
-      </div>
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-top">
           <div class="logo" onclick="tryNavigate('home')">
@@ -7374,13 +7343,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         </header>
 
         <div class="content">
-          <div
-            class="check-lock-banner"
-            id="checkLockBanner"
-            data-i18n="checkInProgress"
-          >
-            You are in a Health Check. Leaving will lose your progress.
-          </div>
           <aside
             class="assessment-journey"
             id="assessmentJourney"
@@ -7412,10 +7374,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                     >Biết bước tiếp theo.</span
                   >
                 </h1>
-                <p data-i18n="heroDescription">
-                  HealthGuide AI giúp bạn tổ chức triệu chứng và xem thông tin
-                  sức khỏe giáo dục — rõ ràng, theo từng bước.
-                </p>
                 <div class="md-hero-actions">
                   <button class="md-btn-primary" onclick="startHealthCheck()">
                     <svg class="ui-icon" aria-hidden="true">
@@ -7423,11 +7381,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                     ><span data-i18n="startHealthCheck"
                       >Bắt đầu kiểm tra →</span
                     >
-                  </button>
-                  <button class="md-btn-ghost" onclick="tryNavigate('nearby')">
-                    <svg class="ui-icon" aria-hidden="true">
-                      <use href="#i-hospital"></use></svg
-                    ><span data-i18n="hospitalsBtn">Bệnh viện phổ biến</span>
                   </button>
                 </div>
                 <div class="md-hero-meta">
@@ -7553,28 +7506,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                     <summary>
                       <span class="hx-row-ico"
                         ><svg class="ui-icon">
-                          <use href="#i-hospital"></use></svg></span
-                      ><span class="hx-row-title" data-i18n="nearbyHealthcare"
-                        >Bệnh viện</span
-                      ><span class="hx-row-chev" aria-hidden="true">+</span>
-                    </summary>
-                    <div class="hx-row-body">
-                      <p data-i18n="homeCardHospitalDesc">
-                        Bệnh viện lớn trên toàn quốc, kèm số điện thoại.
-                      </p>
-                      <button
-                        class="hx-link"
-                        onclick="tryNavigate('nearby')"
-                        data-i18n="hospitalsViewAll"
-                      >
-                        Xem tất cả bệnh viện →
-                      </button>
-                    </div>
-                  </details>
-                  <details class="hx-row">
-                    <summary>
-                      <span class="hx-row-ico"
-                        ><svg class="ui-icon">
                           <use href="#i-book"></use></svg></span
                       ><span class="hx-row-title" data-i18n="miniLesson"
                         >Bài học ngắn</span
@@ -7593,53 +7524,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                       </button>
                     </div>
                   </details>
-                </div>
-
-                <div class="hx-head hx-head-sub">
-                  <div>
-                    <span class="hx-kicker" data-i18n="hospitalsKicker"
-                      >MẠNG LƯỚI Y TẾ</span
-                    >
-                    <h2 data-i18n="hospitalsTitle">
-                      Bệnh viện phổ biến tại Việt Nam
-                    </h2>
-                    <p class="hx-sub" data-i18n="hospitalsStripSub">
-                      Một số bệnh viện lớn thường được người dân tin tưởng.
-                    </p>
-                  </div>
-                  <button
-                    class="hx-link"
-                    onclick="tryNavigate('nearby')"
-                    data-i18n="hospitalsViewAll"
-                  >
-                    Xem tất cả bệnh viện →
-                  </button>
-                </div>
-                <div class="hx-list">
-                  <button
-                    class="hx-hosp-row"
-                    onclick="openHospitalDirectory('Hà Nội')"
-                  >
-                    <strong>Bệnh viện Bạch Mai</strong
-                    ><span>Hà Nội · Đa khoa hạng đặc biệt</span
-                    ><svg class="ui-icon"><use href="#i-arrow"></use></svg>
-                  </button>
-                  <button
-                    class="hx-hosp-row"
-                    onclick="openHospitalDirectory('TP.HCM')"
-                  >
-                    <strong>Bệnh viện Chợ Rẫy</strong
-                    ><span>TP.HCM · Đa khoa hạng đặc biệt</span
-                    ><svg class="ui-icon"><use href="#i-arrow"></use></svg>
-                  </button>
-                  <button
-                    class="hx-hosp-row"
-                    onclick="openHospitalDirectory('Huế')"
-                  >
-                    <strong>Bệnh viện Trung ương Huế</strong
-                    ><span>Huế · Đa khoa hạng đặc biệt</span
-                    ><svg class="ui-icon"><use href="#i-arrow"></use></svg>
-                  </button>
                 </div>
 
                 <div class="hx-emergency">
@@ -9903,17 +9787,21 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           </section>
           <section class="screen" id="page-camera">
             <div class="check-card">
-              <div class="eyebrow" data-i18n="step2">
-                HEALTH CHECK · STEP 2/4
+              <div class="camera-top">
+                <button
+                  class="btn btn-primary"
+                  onclick="goToAIChat()"
+                  data-i18n="continue"
+                >
+                  Tiếp tục →
+                </button>
+                <span class="camera-skip">Có thể bỏ qua</span>
               </div>
-              <h2 data-i18n="scanAffected">Scan affected area</h2>
-              <p class="muted" data-i18n="positionArea">
-                Use live camera or upload a photo (optional).
+              <h2 data-i18n="scanAffected">Triệu chứng ngoài da</h2>
+              <p class="muted camera-sub" data-i18n="positionArea">
+                Chụp tối đa 3 ảnh vùng da có triệu chứng (không bắt buộc).
               </p>
-              <div class="progress">
-                <span class="active"></span><span class="active"></span
-                ><span></span><span></span>
-              </div>
+              <div class="photo-strip" id="photoStrip"></div>
               <div class="camera-layout">
                 <div class="camera-box" id="cameraBox">
                   <video id="cameraVideo" autoplay playsinline muted></video>
@@ -9928,7 +9816,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                   </div>
                 </div>
                 <div class="card">
-                  <h3 data-i18n="cameraScanTitle">Camera & Photo</h3>
                   <div class="camera-actions">
                     <button
                       class="btn btn-primary"
@@ -10043,12 +9930,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                 >
                   Back
                 </button>
-                <button
-                  class="btn btn-primary"
-                  onclick="goToAIChat()"
-                  data-i18n="continue"
-                >
-                  Continue →
+                <button class="btn btn-primary" onclick="goToAIChat()" data-i18n="continue">
+                  Tiếp tục →
                 </button>
               </div>
             </div>
@@ -10056,17 +9939,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
 
           <section class="screen" id="page-ai-chat">
             <div class="check-card">
-              <div class="eyebrow" data-i18n="step3">
-                HEALTH CHECK · STEP 3/4
-              </div>
-              <h2 data-i18n="aiInterview">AI Health Interview</h2>
-              <p class="muted" data-i18n="aiInterviewDesc">
-                The AI will ask a few questions about your symptoms.
-              </p>
-              <div class="progress">
-                <span class="active"></span><span class="active"></span
-                ><span class="active"></span><span></span>
-              </div>
               <div class="ai-chat-container">
                 <div class="ai-chat-header">
                   <button
@@ -10082,7 +9954,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                   <strong>HealthGuide AI</strong>
                 </div>
                 <div class="ai-question-card" id="aiQuestionCard" hidden>
-                  <div class="ai-question-label">Câu hỏi</div>
                   <div class="ai-question-text" id="aiQuestionText"></div>
                 </div>
                 <div class="ai-chat-messages" id="aiChatMessages"></div>
@@ -10137,37 +10008,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                   ></div>
                 </div>
               </div>
-              <div class="action-row">
-                <button
-                  class="btn btn-secondary"
-                  onclick="openPage('camera')"
-                  data-i18n="back"
-                >
-                  Back
-                </button>
-                <button
-                  class="btn btn-primary"
-                  id="btnToResult"
-                  onclick="goToResult()"
-                  disabled
-                  data-i18n="seeResult"
-                >
-                  See Result →
-                </button>
-              </div>
-              <p
-                id="resultHint"
-                class="muted"
-                style="
-                  font-size: 12px;
-                  margin-top: 8px;
-                  text-align: right;
-                  display: none;
-                "
-                data-i18n="finishChatFirst"
-              >
-                Answer all questions to see the result.
-              </p>
             </div>
           </section>
 
@@ -11121,6 +10961,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       let limb3DRenderer = null;
       let mediaStream = null;
       let capturedImage = "";
+      let capturedImages = [];
       let currentFacingMode = "user";
       let aiChatStep = 0;
       let aiAnswers = [];
@@ -12217,8 +12058,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           rightArmHint:
             "The front-view figure shows your right arm on the left side of the picture. Choose the closest spot.",
           leftArmHint: "Choose the closest spot on your left arm.",
-          scanAffected: "Scan affected area",
-          positionArea: "Live camera or upload photo (optional).",
+          scanAffected: "Skin symptoms",
+          positionArea: "Up to 3 photos of the skin area with symptoms (optional).",
           cameraOff: "Camera is off",
           cameraScanTitle: "Camera & Photo",
           openCamera: "Open Camera",
@@ -12403,8 +12244,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           healthEducation: "NỀN TẢNG GIÁO DỤC SỨC KHỎE",
           heroTitle1: "Hiểu triệu chứng.",
           heroTitle2: "Biết bước tiếp theo.",
-          mdAnnounce:
-            "Chăm sóc bạn từng bước – Bắt đầu kiểm tra sức khỏe ngay hôm nay!",
           mdAnnounceLink: "Kiểm tra ngay →",
           heroDescription:
             "HealthGuide AI giúp bạn tổ chức triệu chứng và xem thông tin sức khỏe giáo dục — rõ ràng, theo từng bước.",
@@ -12482,8 +12321,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           rightArmHint:
             "Hình nhìn từ phía trước nên tay phải của bạn nằm ở bên trái hình. Chọn vị trí gần nhất.",
           leftArmHint: "Chọn vị trí gần nhất trên tay trái của bạn.",
-          scanAffected: "Quét vùng bị ảnh hưởng",
-          positionArea: "Camera hoặc tải ảnh (không bắt buộc).",
+          scanAffected: "Triệu chứng ngoài da",
+          positionArea: "Chụp tối đa 3 ảnh vùng da có triệu chứng (không bắt buộc).",
           cameraOff: "Camera đang tắt",
           cameraScanTitle: "Camera & Ảnh",
           openCamera: "Mở Camera",
@@ -12620,16 +12459,16 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       };
 
       function setResultBtn(enabled) {
-        document.getElementById("btnToResult").disabled = !enabled;
+        const resultBtn = document.getElementById("btnToResult");
+        if (resultBtn) resultBtn.disabled = !enabled;
         const hint = document.getElementById("resultHint");
         if (hint) hint.style.display = enabled ? "none" : "block";
       }
       function setCheckActive(active) {
         isHealthCheckActive = active;
         document.getElementById("sidebar").classList.toggle("locked", active);
-        document
-          .getElementById("checkLockBanner")
-          .classList.toggle("show", active);
+        const lockBanner = document.getElementById("checkLockBanner");
+        if (lockBanner) lockBanner.classList.toggle("show", active);
       }
       function closeUserMenu() {
         const list = document.getElementById("navUserList");
@@ -12733,6 +12572,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         hideResultToasts();
         stopCamera();
         capturedImage = "";
+        capturedImages = [];
+        if (typeof renderPhotoStrip === "function") renderPhotoStrip();
         const img = document.getElementById("uploadedImage");
         if (img) {
           img.removeAttribute("src");
@@ -12972,6 +12813,13 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         const target = document.getElementById("page-" + pageId);
         if (target) target.classList.add("active");
         document.body.classList.toggle("is-home", pageId === "home");
+        document.body.classList.toggle("is-chat", pageId === "ai-chat");
+        document.body.classList.toggle(
+          "in-check",
+          ["camera", "ai-chat", "results", "health-check", "body-detail"].includes(
+            pageId,
+          ),
+        );
         syncAssessmentProgress(pageId);
         document.querySelectorAll(".sidebar .nav-item").forEach((btn) => {
           btn.classList.toggle(
@@ -13005,6 +12853,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         window.scrollTo({ top: 0, behavior: "smooth" });
         if (pageId === "profile") loadProfile();
         if (pageId === "ai-chat") syncChatImageChip();
+        if (pageId === "camera") renderPhotoStrip();
         if (pageId === "history") renderHistory();
         if (isHealthCheckActive) saveHealthCheckDraft(pageId);
       }
@@ -13063,6 +12912,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           currentAssessmentAge,
           mockFixtureConsumed,
           uploadedImage: imageSrc.startsWith("data:image/") ? imageSrc : "",
+          uploadedImages: capturedImages.slice(0, 3),
         };
         try {
           sessionStorage.setItem(HEALTH_CHECK_DRAFT_KEY, JSON.stringify(draft));
@@ -13139,6 +12989,13 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         updateBodySelectionUI();
         setResultBtn(aiFinished);
         setCheckActive(true);
+        capturedImages = Array.isArray(draft.uploadedImages)
+          ? draft.uploadedImages.filter(Boolean).slice(0, 3)
+          : draft.uploadedImage
+            ? [draft.uploadedImage]
+            : [];
+        renderPhotoStrip();
+        if (capturedImages.length) capturedImage = capturedImages[0];
         if (draft.uploadedImage) {
           capturedImage = draft.uploadedImage;
           const image = document.getElementById("uploadedImage");
@@ -15272,18 +15129,13 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           ctx.scale(-1, 1);
         }
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        capturedImage = canvas.toDataURL("image/jpeg", 0.75);
-        stopCamera();
-        const img = document.getElementById("uploadedImage");
-        img.src = capturedImage;
-        document.getElementById("cameraBox").classList.add("has-image");
-        document.getElementById("cameraPlaceholder").style.display = "none";
+        addCapturedPhoto(canvas.toDataURL("image/jpeg", 0.75));
+        if (capturedImages.length >= 3) stopCamera();
         setStatus(
           currentLang === "vi"
-            ? "Đã chụp ảnh. Ảnh này sẽ được gửi kèm khi bạn bấm “Tiếp tục”."
-            : "Photo captured. It will be sent with your record when you tap “Continue”.",
+            ? `Đã chụp ${capturedImages.length}/3 ảnh.`
+            : `Captured ${capturedImages.length}/3 photos.`,
         );
-        saveHealthCheckDraft();
       }
       function switchCamera() {
         currentFacingMode =
@@ -15323,14 +15175,86 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         stopCamera();
         const reader = new FileReader();
         reader.onload = function (ev) {
-          capturedImage = ev.target.result;
-          document.getElementById("uploadedImage").src = ev.target.result;
-          document.getElementById("cameraBox").classList.add("has-image");
-          document.getElementById("cameraPlaceholder").style.display = "none";
+          addCapturedPhoto(ev.target.result);
           document.getElementById("cameraStatus").innerText =
-            currentLang === "vi" ? "Đã tải ảnh lên." : "Photo uploaded.";
+            currentLang === "vi"
+              ? `Đã tải ảnh (${capturedImages.length}/3).`
+              : `Photo uploaded (${capturedImages.length}/3).`;
         };
         reader.readAsDataURL(file);
+      }
+
+      /* ---------- Tối đa 3 ảnh triệu chứng ngoài da ---------- */
+      function addCapturedPhoto(dataUrl) {
+        if (!dataUrl) return;
+        if (capturedImages.length >= 3) {
+          const status = document.getElementById("cameraStatus");
+          if (status)
+            status.innerText =
+              currentLang === "vi"
+                ? "Đã đủ 3 ảnh. Xóa bớt nếu muốn chụp lại."
+                : "3 photos is the maximum. Remove one to take another.";
+          return;
+        }
+        capturedImages.push(dataUrl);
+        capturedImage = capturedImages[0];
+        const img = document.getElementById("uploadedImage");
+        if (img) img.src = dataUrl;
+        const box = document.getElementById("cameraBox");
+        const placeholder = document.getElementById("cameraPlaceholder");
+        if (box) box.classList.add("has-image");
+        if (placeholder) placeholder.style.display = "none";
+        renderPhotoStrip();
+        syncChatImageChip();
+        if (isHealthCheckActive) saveHealthCheckDraft();
+      }
+      function renderPhotoStrip() {
+        const strip = document.getElementById("photoStrip");
+        if (strip) {
+          strip.replaceChildren();
+          capturedImages.forEach(function (src, index) {
+            const thumb = document.createElement("div");
+            thumb.className = "photo-thumb";
+            const image = document.createElement("img");
+            image.alt = "Ảnh " + (index + 1);
+            image.src = src;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.setAttribute("aria-label", "Xóa ảnh");
+            remove.textContent = "×";
+            remove.onclick = function () {
+              removeCapturedPhoto(index);
+            };
+            thumb.appendChild(image);
+            thumb.appendChild(remove);
+            strip.appendChild(thumb);
+          });
+        }
+        const capture = document.getElementById("captureButton");
+        if (capture) {
+          capture.textContent =
+            currentLang === "vi"
+              ? `Chụp ảnh (${capturedImages.length}/3)`
+              : `Take photo (${capturedImages.length}/3)`;
+          capture.disabled = capturedImages.length >= 3;
+        }
+      }
+      function removeCapturedPhoto(index) {
+        capturedImages.splice(index, 1);
+        capturedImage = capturedImages[0] || "";
+        const box = document.getElementById("cameraBox");
+        const placeholder = document.getElementById("cameraPlaceholder");
+        const img = document.getElementById("uploadedImage");
+        if (capturedImages.length) {
+          if (img) img.src = capturedImages[capturedImages.length - 1];
+        } else {
+          if (img) img.removeAttribute("src");
+          if (box) box.classList.remove("has-image");
+          if (placeholder) placeholder.style.display = "block";
+        }
+        renderPhotoStrip();
+        syncChatImageChip();
+        if (isHealthCheckActive) saveHealthCheckDraft();
       }
 
       /* ---------- Dán ảnh vào ô chat ---------- */
@@ -15349,6 +15273,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
 
       function setCapturedImage(dataUrl) {
         capturedImage = dataUrl || "";
+        capturedImages = capturedImage ? [capturedImage] : [];
+        renderPhotoStrip();
         const img = document.getElementById("uploadedImage");
         if (img) img.src = capturedImage;
         const box = document.getElementById("cameraBox");
@@ -15464,10 +15390,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           currentLang === "vi"
             ? "AI đang phân tích, vui lòng chờ…"
             : "AI is analysing, please wait…";
-        typing.querySelector(".pending-slow-note").textContent =
-          currentLang === "vi"
-            ? "Máy chủ đang khởi động hoặc xử lý lâu hơn bình thường. Bạn có thể chờ thêm. Sau 60 giây hệ thống sẽ dừng và hiện nút “Thử kết nối lại”."
-            : "The server is starting up or taking longer than usual. You can keep waiting. After 60 seconds the app will stop and show a “Retry connection” button.";
+        typing.querySelector(".pending-slow-note").textContent = "";
         messages.appendChild(typing);
         messages.scrollTop = 9999;
         clearTimeout(pendingIndicatorTimer);
@@ -15607,23 +15530,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           group.appendChild(button);
         });
         quick.appendChild(group);
-        const other = document.createElement("button");
-        other.type = "button";
-        other.className = "quick-reply quick-reply-other";
-        other.textContent =
-          currentLang === "vi" ? "Khác (tự nhập)" : "Other (type it)";
-        other.onclick = () => {
-          if (assessmentRequestPending || aiFinished) return;
-          quick
-            .querySelectorAll(".quick-reply.option")
-            .forEach((item) => {
-              item.classList.remove("active");
-              item.setAttribute("aria-pressed", "false");
-            });
-          updateChoiceSendButton();
-          document.getElementById("aiChatInput")?.focus();
-        };
-        quick.appendChild(other);
         const sendChoice = document.createElement("button");
         sendChoice.type = "button";
         sendChoice.className = "quick-reply send-choice";
@@ -15914,8 +15820,10 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         assessmentRequestPending = pending;
         const input = document.getElementById("aiChatInput");
         const sendButton = document.getElementById("btnSendAIChat");
-        if (input) input.disabled = pending || aiFinished;
+        const micButton = document.getElementById("btnVoiceInput");
+        if (input) input.disabled = aiFinished;
         if (sendButton) sendButton.disabled = pending || aiFinished;
+        if (micButton) micButton.disabled = pending || aiFinished;
         document.querySelectorAll("#quickReplies button").forEach((button) => {
           button.disabled = pending || aiFinished;
         });
@@ -19608,6 +19516,113 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         }
 
         boot();
+      })();
+    </script>
+    <style id="hg-ux-polish">
+      .camera-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:54px;margin-bottom:4px}
+      .camera-skip{font-size:13px;font-weight:600;color:#5B7069}
+      #page-camera h2{margin:2px 0 4px;font-size:26px}
+      .camera-sub{margin:0 0 8px;font-size:14.5px}
+      .photo-strip{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 6px}
+      .photo-strip:empty{display:none}
+      .photo-thumb{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#F3F8F5}
+      .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+      .photo-thumb button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+      .check-menu-btn{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:270;width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:#fff;color:var(--green-dark);font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+      body.in-check .check-menu-btn{display:inline-flex;align-items:center;justify-content:center}
+      .check-menu-panel{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));right:12px;z-index:271;min-width:214px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.16);padding:8px;display:flex;flex-direction:column;gap:2px}
+      .check-menu-panel[hidden]{display:none}
+      .check-menu-panel button{border:0;background:transparent;text-align:left;padding:12px 14px;border-radius:10px;font-size:15px;font-weight:600;color:var(--text);cursor:pointer}
+      .check-menu-panel button:hover{background:#F3F8F5}
+      body.in-check .topbar,body.in-check .sidebar,body.in-check .sidebar-overlay{display:none !important}
+      body.in-check .main{margin-left:0 !important;width:100% !important;padding-top:0 !important}
+      body.in-check .assessment-journey{display:none !important}
+      body.in-check .content{padding-top:14px !important}
+      .quick-replies{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+      .quick-replies .quick-choice-group{flex-direction:column;flex-wrap:nowrap;gap:8px}
+      .quick-replies .quick-reply{flex:0 0 auto;width:100%;text-align:left;justify-content:flex-start;border-radius:12px;min-height:44px;font-size:15.5px;padding:10px 14px}
+      #quickReplies #btnSendChoice{flex:0 0 auto;width:100%;height:auto;min-height:48px;position:sticky;bottom:0;z-index:2;background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 -6px 10px rgba(255,255,255,.9)}
+      body.is-chat .quick-replies{max-height:38dvh;overflow-y:auto}
+      /* Thứ tự trang kết quả: 1 bệnh, 2 hành động, 3 cảnh báo, 4 cơ sở, 5 tóm tắt */
+      #resultViewMain{display:flex;flex-direction:column}
+      #resultViewMain #resultFollowupCard{order:1}
+      #resultViewMain #resultEmergencyBanner{order:2}
+      #resultViewMain .result-disease-card{order:3}
+      #resultViewMain #resultErrorRetryRow{order:4}
+      #resultViewMain #rxActionsCard{order:5}
+      #resultViewMain #resultWarningCard{order:6}
+      #resultViewMain #rxEvidenceCard{order:7}
+      #resultViewMain #rxSummaryCard{order:8}
+      #resultViewMain #rxAnalysisCard{order:9}
+      #resultViewMain .action-row{order:10;margin-top:18px}
+      #resultViewMain #resultMainNote{order:11}
+      #page-results .eyebrow,#page-results .progress{display:none !important}
+      #page-results h2{font-size:30px;margin:0 0 4px}
+      .rx-warning-head{flex-wrap:nowrap}
+      .rx-warning-titles strong{font-size:15px;line-height:1.3;letter-spacing:0}
+      .rx-warning-titles small{font-size:12.5px;line-height:1.3}
+      .rx-warning-badge{font-size:12px;padding:3px 10px}
+      @media (max-width:430px){.rx-warning-titles small,.rx-warning-badge{display:none}.rx-warning-titles strong{font-size:15px}}
+      body.is-home .topbar{background:transparent;border-bottom-color:transparent;box-shadow:none}
+      body.scrolled .sidebar{background:rgba(20,28,38,.94) !important;box-shadow:0 6px 20px rgba(8,24,18,.22)}
+      @media (max-width:860px){
+        .sidebar{gap:2px !important;padding-left:10px !important;padding-right:10px !important}
+        .sidebar .nav-item{font-size:13px;padding-left:7px;padding-right:7px;letter-spacing:0}
+        .sidebar .nav-item span{font-size:13px}
+        .sidebar .sidebar-top{margin-right:6px !important}
+      }
+      body.is-home .topbar.is-scrolled{background:#fff;border-bottom-color:var(--border)}
+
+      body.is-chat .ai-chat-input{position:relative;z-index:3}
+    </style>
+    <script>
+      (function () {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "checkMenuBtn";
+        btn.className = "check-menu-btn";
+        btn.setAttribute("aria-label", "Mở menu");
+        btn.textContent = "\u2630";
+        var panel = document.createElement("div");
+        panel.id = "checkMenuPanel";
+        panel.className = "check-menu-panel";
+        panel.hidden = true;
+        [
+          ["Trang chủ", "home"],
+          ["Thư viện bệnh học", "disease-library"],
+          ["Bài học ngắn", "mini-lesson"],
+          ["Bệnh viện", "nearby"],
+          ["Hồ sơ", "profile"],
+        ].forEach(function (pair) {
+          var item = document.createElement("button");
+          item.type = "button";
+          item.textContent = pair[0];
+          item.onclick = function () {
+            panel.hidden = true;
+            if (typeof tryNavigate === "function") tryNavigate(pair[1]);
+          };
+          panel.appendChild(item);
+        });
+        document.body.appendChild(btn);
+        document.body.appendChild(panel);
+        btn.onclick = function (event) {
+          event.stopPropagation();
+          panel.hidden = !panel.hidden;
+        };
+        window.addEventListener(
+          "scroll",
+          function () {
+            var on = window.scrollY > 40;
+            var bar = document.querySelector(".topbar");
+            if (bar) bar.classList.toggle("is-scrolled", on);
+
+          },
+          { passive: true },
+        );
+        document.addEventListener("click", function (event) {
+          if (!panel.hidden && !panel.contains(event.target)) panel.hidden = true;
+        });
+
       })();
     </script>
   </body>
