@@ -6379,6 +6379,194 @@
       .hx-head h2 {
         font-weight: 700 !important;
       }
+
+      /* ===== Chat: khung mới, nút mic, thẻ câu hỏi ===== */
+.ai-chat-header strong{font-size:17px}
+.ai-question-card{flex:0 0 auto;padding:16px 18px 14px;background:#fff;border-bottom:1px solid var(--border)}
+.ai-question-label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green-dark);margin-bottom:6px}
+.ai-question-text{font-size:21px;font-weight:700;line-height:1.38;color:var(--text);max-height:42dvh;overflow-y:auto;overflow-wrap:anywhere}
+.ai-chat-messages{flex:1 1 auto;min-height:0;background:#fff;padding:14px 16px}
+.ai-msg{font-size:16.5px;line-height:1.5;padding:12px 16px}
+.quick-replies{flex:0 0 auto;padding:12px 16px;gap:10px;background:#fff;border-top:1px solid var(--border);max-height:none;overflow-y:visible}
+.quick-reply{font-size:16px;font-weight:600;padding:12px 20px;min-height:48px;border-radius:14px;flex:1 1 40%}
+/* Câu hỏi dạng trắc nghiệm tự tạo (ví dụ: đau bao lâu, đau như thế nào): nhóm lựa chọn có nhãn, nút Gửi câu trả lời */
+.quick-replies .quick-choice-group{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 10px;align-content:flex-start}
+.quick-choice-label{flex:0 0 100%;font-size:13.5px;font-weight:700;color:var(--green-dark);letter-spacing:.02em;margin:0}
+.quick-choice-group .quick-choice-option{flex:0 1 auto}
+.quick-choice-option.is-selected{background:var(--green);border-color:var(--green);color:#fff}
+.quick-choice-option.is-selected:hover{background:var(--green-dark);border-color:var(--green-dark);color:#fff}
+.quick-reply.quick-submit{flex:1 1 100%;background:var(--green);border-color:var(--green);color:#fff;position:sticky;bottom:0;z-index:2;box-shadow:0 -8px 12px rgba(255,255,255,.92)}
+.quick-reply.quick-submit:hover:not(:disabled){background:var(--green-dark);border-color:var(--green-dark);color:#fff}
+.quick-reply.quick-submit:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.ai-chat-input{flex:0 0 auto;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff}
+.ai-chat-input input{font-size:17px;min-height:48px;min-width:0}
+.ai-chat-input .btn{font-size:16px;min-height:48px;padding:10px 18px}
+/* Nhập bằng giọng nói: nút mic, trạng thái đang nghe, dòng báo lỗi */
+.ai-chat-input{flex-wrap:wrap}
+.mic-btn{flex:0 0 auto;width:48px;height:48px;min-width:48px;padding:0;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--green-dark);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
+.mic-btn .ui-icon{width:24px;height:24px}
+.mic-btn:active{transform:scale(.96)}
+.mic-btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring)}
+.mic-btn:disabled{opacity:.45;cursor:not-allowed}
+.mic-btn.is-listening{background:#C62F25;border-color:#C62F25;color:#fff;animation:micPulse 1.2s ease-out infinite}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(198,47,37,.45)}70%{box-shadow:0 0 0 12px rgba(198,47,37,0)}100%{box-shadow:0 0 0 0 rgba(198,47,37,0)}}
+.voice-status{flex:0 0 100%;font-size:13.5px;line-height:1.45;padding:2px 2px 0;color:#4A5F57}
+.voice-status[hidden]{display:none}
+.voice-status.listening,.voice-status.error{color:#B3261E;font-weight:600}
+.voice-status.done{color:#1B5C49;font-weight:600}
+@media (max-width:600px){.mic-btn{width:50px;height:50px;min-width:50px}.voice-status{font-size:14px}}
+@media (prefers-reduced-motion:reduce){.mic-btn.is-listening{animation:none}}
+body.is-chat{overflow:hidden}
+body.is-chat .sidebar,body.is-chat .sidebar-overlay,body.is-chat .nav-restore-btn,body.is-chat .sidebar-collapse-btn{display:none !important}
+body.is-chat .main{margin-left:0 !important;width:100% !important;padding-top:0 !important}
+body.is-chat .topbar,body.is-chat .check-lock-banner,body.is-chat .assessment-journey{display:none !important}
+body.is-chat .content,body.is-chat .content.assessment-mode{display:block !important;max-width:none !important;margin:0 !important;padding:0 !important;height:var(--app-vh,100dvh);min-height:0;overflow:hidden}
+body.is-chat #page-ai-chat.active{display:block;position:fixed;inset:0;z-index:200;margin:0;padding:0;width:100%;height:var(--app-vh,100dvh);background:#fff;overflow:hidden}
+body.is-chat #page-ai-chat .check-card{display:flex;flex-direction:column;width:100%;max-width:none;height:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;overflow:hidden}
+body.is-chat .ai-chat-container{flex:1 1 auto;height:auto;min-height:0;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none}
+body.is-chat .ai-chat-header{padding:10px 14px;gap:10px;background:#fff}
+body.is-chat #page-ai-chat .action-row{display:none !important}
+@media (min-width:700px){
+  body.is-chat .ai-chat-header,body.is-chat .ai-question-card,body.is-chat .ai-chat-messages,body.is-chat .quick-replies,body.is-chat .ai-chat-input{padding-left:max(18px,calc((100vw - 740px)/2));padding-right:max(18px,calc((100vw - 740px)/2))}
+}
+/* ===== Mobile: dùng dễ bằng ngón tay, không bị bàn phím che ===== */
+@media (max-width:600px){
+  body.is-chat{overscroll-behavior:none}
+  body.is-chat .ai-chat-header{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  .ai-question-card{padding:12px 14px 11px}
+  .ai-question-text{font-size:20px;max-height:36dvh;-webkit-overflow-scrolling:touch}
+  .chat-back-btn{width:44px;height:44px;font-size:20px}
+  body.is-chat .ai-chat-container{border-radius:0}
+  .ai-chat-messages{padding:12px 14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .ai-msg{max-width:94%;font-size:16.5px;padding:11px 14px}
+  .quick-replies{padding:10px 14px;gap:9px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .quick-reply{flex:1 1 40%;min-height:52px;font-size:17px;padding:12px 14px}
+  .ai-chat-input{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  .ai-chat-input input{font-size:17px;min-height:50px}
+  .ai-chat-input .btn{min-height:50px;padding:10px 16px}
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea{font-size:16px !important}
+}
+      /* Khung chat cao theo nội dung: thẻ câu hỏi + lựa chọn không bị che ô nhập */
+      #page-ai-chat .ai-chat-container {
+        height: auto;
+        min-height: 540px;
+        max-height: min(82vh, 760px);
+      }
+      #page-ai-chat .ai-chat-messages {
+        min-height: 110px;
+      }
+      @media (max-width: 600px) {
+        #page-ai-chat .ai-chat-container {
+          height: min(76dvh, 660px);
+          min-height: min(420px, calc(100dvh - 200px));
+          max-height: none;
+        }
+      }
+      /* ===== Kết quả: Phân tích – Cơ sở đánh giá – Hành động đề xuất ===== */
+/* ===== Kết quả: 3 phần Phân tích – Cơ sở đánh giá – Hành động đề xuất ===== */
+.rx-card{padding:18px 20px !important;border-radius:18px !important;}
+.rx-bullets{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.rx-bullets li{position:relative;padding:0 0 0 18px;font-size:15px;line-height:1.6;color:#2F463D;}
+.rx-bullets li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--green);}
+.rx-bullets li strong{color:var(--green-dark);font-weight:700;}
+#resultAnalysisList,#resultExplanation .rx-bullets{gap:6px;margin-top:8px;}
+#resultAnalysisList li,#resultExplanation .rx-bullets li{font-size:14.5px;line-height:1.6;}
+.rx-subtitle{margin:12px 0 0;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--green-dark);}
+.rx-empty{margin:8px 0 0;font-size:14px;color:#6B7F78;}
+.rx-symptom-groups{margin-top:14px;display:flex;flex-direction:column;gap:10px;}
+.rx-sym-row{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.rx-status-chip{display:inline-flex;align-items:center;justify-content:center;min-width:104px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;line-height:1.3;}
+.rx-status-chip.present{background:#E3F5EC;color:#1B5C49;}
+.rx-status-chip.absent{background:#EEF2F1;color:#5B7069;}
+.rx-status-chip.unknown{background:#FFF4E0;color:#9A6208;}
+.rx-chip-row{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 auto;min-width:0;}
+.rx-chip{padding:5px 12px;border-radius:999px;border:1px solid #DCEDE4;background:#F7FBF9;font-size:14px;font-weight:600;color:#2F463D;}
+.rx-chip.empty{border-style:dashed;color:#8AA097;font-weight:500;background:transparent;}
+.rx-action-group{margin-top:14px;}
+.rx-action-group:first-child{margin-top:6px;}
+.rx-action-group .rx-action-title{margin:0;font-size:14.5px;font-weight:700;color:var(--green-dark);}
+.rx-action-group.emergency .rx-action-title{color:#B42318;}
+.rx-action-group.doctor .rx-action-title{color:#8A5A00;}
+.rx-action-group .rx-bullets{margin-top:6px;}
+.rx-plan-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px;}
+.rx-plan-level{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;}
+.rx-plan-level.home{background:#E3F5EC;color:#1B5C49;}
+.rx-plan-level.doctor{background:#FFF4E0;color:#8A5A00;}
+.rx-plan-level.emergency{background:#FDE2E2;color:#A3261B;}
+.rx-plan-title{font-size:14.5px;font-weight:700;color:var(--green-dark);}
+.rx-plan-cat{margin-top:10px;}
+.rx-plan-cat-title{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5B7069;}
+.rx-plan-list{list-style:none;margin:0 0 5px;padding:0;display:flex;flex-direction:column;gap:4px;}
+.rx-plan-list:last-child{margin-bottom:0;}
+.rx-plan-list li{position:relative;padding:0 0 0 16px;font-size:14px;line-height:1.5;color:#2F463D;}
+.rx-plan-list.do li::before{content:"";position:absolute;left:2px;top:.58em;width:6px;height:6px;border-radius:50%;background:var(--green);}
+.rx-plan-list.dont li{color:#7A4A45;}
+.rx-plan-list.dont li::before{content:"\2715";position:absolute;left:0;top:0;font-size:10px;line-height:1.9;color:#C0392B;font-weight:700;}
+.rx-plan-list.warn li{color:#8C2018;}
+.rx-plan-list.warn li::before{content:"";position:absolute;left:2px;top:.58em;width:6px;height:6px;border-radius:50%;background:#C0392B;}
+.rx-plan-sources{margin:10px 0 0;font-size:12.5px;color:#6B7F78;}
+.rx-plan-esc{margin:0;font-size:14px;line-height:1.55;color:#8C2018;background:#FFF1F1;border:1px solid #FBD9D9;border-radius:10px;padding:8px 10px;}
+.rx-med-note{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#FFF8E8;border:1px solid #F4E2B8;font-size:13.5px;line-height:1.55;color:#7A5600;}
+.rx-warning{margin:14px 0;padding:16px 14px 14px;border-radius:20px;background:#FFF1F1;border:1px solid #FBD9D9;}
+.rx-warning-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.rx-warning-icon{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#FDE2E2;color:#C0392B;display:grid;place-items:center;}
+.rx-warning-icon .ui-icon{width:22px;height:22px;}
+.rx-warning-titles{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;}
+.rx-warning-titles strong{font-size:16px;font-weight:800;letter-spacing:.02em;color:#A3261B;}
+.rx-warning-titles small{font-size:13px;color:#9B5A53;margin-top:2px;}
+.rx-warning-badge{flex:0 0 auto;padding:4px 12px;border-radius:999px;background:#FBD5D5;color:#A3261B;font-size:12.5px;font-weight:700;}
+.rx-warning-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.rx-warning-list li{display:flex;align-items:flex-start;gap:12px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 2px rgba(163,38,27,.05);}
+.rx-warning-item-icon{flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#FDECEC;color:#C0392B;display:grid;place-items:center;}
+.rx-warning-item-icon .ui-icon{width:18px;height:18px;}
+.rx-warning-item-body{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.rx-warning-item-body strong{font-size:15px;font-weight:700;color:#8C2018;}
+.rx-warning-item-body span{font-size:14px;line-height:1.55;color:#5A4A48;}
+.rx-warning-foot{margin-top:12px;padding:12px 14px;border-radius:14px;background:#FBDCDC;color:#8C2018;}
+.rx-warning-foot strong{display:block;font-size:14.5px;font-weight:800;margin-bottom:4px;}
+.rx-warning-foot p{margin:0;font-size:13.5px;line-height:1.55;color:#7A3B33;}
+.rx-area-box{margin-top:10px;padding:12px 14px;border-radius:12px;background:#F3F8F5;display:flex;flex-direction:column;gap:4px;}
+.rx-area-box small{font-size:12px;font-weight:700;letter-spacing:.06em;color:#6B7F78;}
+.rx-area-box strong{font-size:15px;color:var(--green-dark);}
+.rx-answers-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px;}
+.rx-answers-head strong{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--text);}
+.rx-answers-head .rx-status-chip{min-width:0;}
+.rx-answer-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;}
+.rx-answer-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid #EDF4F0;}
+.rx-answer-rows li:last-child{border-bottom:0;}
+.rx-ans-q{font-size:14px;color:#5B7069;flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
+.rx-ans-a{flex:0 0 auto;max-width:60%;text-align:right;font-size:14px;font-weight:700;padding:4px 10px;border-radius:8px;overflow-wrap:anywhere;}
+.rx-ans-a.present{background:#FFF1E3;color:#A3540A;}
+.rx-ans-a.absent{background:#E3F5EC;color:#1B5C49;}
+@media (max-width:600px){.rx-card{padding:16px 14px !important;}.rx-ans-q{font-size:13.5px;}.rx-ans-a{max-width:55%;font-size:13.5px;}.rx-status-chip{min-width:92px;}}
+/* ===== Đăng nhập: hiện/ẩn mật khẩu ===== */
+:is(#page-profile,#authGate) .auth-input-wrap{position:relative;display:flex;align-items:center;}
+:is(#page-profile,#authGate) .auth-input-wrap input{padding-right:52px;}
+:is(#page-profile,#authGate) .auth-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;background:none;border:0;padding:0;color:#6B7F78;cursor:pointer;font-family:inherit;border-radius:50%;}
+:is(#page-profile,#authGate) .auth-eye:hover{background:var(--green-light);color:var(--green-dark);}
+:is(#page-profile,#authGate) .auth-eye svg{display:block;width:21px;height:21px;}
+:is(#page-profile,#authGate) .auth-eye .eye-off{display:none;}
+:is(#page-profile,#authGate) .auth-eye.on .eye-on{display:none;}
+:is(#page-profile,#authGate) .auth-eye.on .eye-off{display:block;}
+      .chat-image-chip { flex: 0 0 100%; }
+      #page-results .result-source-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      #page-results .result-source-list li { background: #F4F9F6; border: 1px solid #E7EFEB; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+      #page-results .result-source-list a { color: #1B5C49; font-weight: 700; text-decoration: underline; word-break: break-word; }
+      #page-results .result-source-list small { display: block; color: #6B7F78; font-size: 12.5px; margin-top: 3px; }
+      #page-results .rx-hosp { margin-top: 14px; padding: 18px 20px; border: 1px solid #E7EFEB; border-radius: 18px; background: #fff; }
+      #page-results .rx-hosp h3 { margin: 0 0 4px; font-size: 16.5px; font-weight: 700; color: #16241E; }
+      #page-results .rx-hosp .rx-hosp-sub { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: #5B7069; }
+      .chat-back-btn {
+        width: 42px; height: 42px; min-width: 42px; border-radius: 50%;
+        border: 1px solid var(--border); background: #fff; color: var(--green-dark);
+        font-size: 22px; line-height: 1; display: grid; place-items: center;
+        flex: 0 0 auto; cursor: pointer; padding: 0;
+      }
+      #quickReplies .quick-reply.send-choice { flex: 1 0 100%; width: 100%; }
+      .quick-reply.send-choice { flex: 1 1 100%; background: var(--green); color: #fff; border-color: var(--green); }
+      .quick-reply.send-choice[disabled] { opacity: .55; }
+      .ai-q-divider { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; color: #1B5C49; font-size: 12.5px; font-weight: 700; }
+      .ai-q-divider::before, .ai-q-divider::after { content: ""; flex: 1 1 auto; height: 1px; background: #DCE9E3; }
     </style>
   </head>
   <body class="is-home">
@@ -6854,7 +7042,8 @@
             stroke-linejoin="round"
           />
         </symbol>
-      </defs>
+        <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    </defs>
     </svg>
 
     <div class="app">
@@ -9880,17 +10069,21 @@
               </div>
               <div class="ai-chat-container">
                 <div class="ai-chat-header">
+                  <button
+                    type="button"
+                    class="chat-back-btn"
+                    onclick="openPage('camera')"
+                    aria-label="Quay lại"
+                    title="Quay lại"
+                  >
+                    ←
+                  </button>
                   <div class="ai-avatar">AI</div>
-                  <div>
-                    <strong>HealthGuide AI</strong>
-                    <div
-                      class="muted"
-                      style="font-size: 12px"
-                      data-i18n="educationalAssistant"
-                    >
-                      Educational assistant
-                    </div>
-                  </div>
+                  <strong>HealthGuide AI</strong>
+                </div>
+                <div class="ai-question-card" id="aiQuestionCard" hidden>
+                  <div class="ai-question-label">Câu hỏi</div>
+                  <div class="ai-question-text" id="aiQuestionText"></div>
                 </div>
                 <div class="ai-chat-messages" id="aiChatMessages"></div>
                 <div class="quick-replies" id="quickReplies"></div>
@@ -9908,9 +10101,25 @@
                   </div>
                   <input
                     id="aiChatInput"
+                    type="text"
+                    enterkeyhint="send"
+                    autocomplete="off"
                     data-i18n-placeholder="chatPlaceholder"
                     placeholder="Type your answer..."
                   />
+                  <button
+                    type="button"
+                    class="mic-btn"
+                    id="btnVoiceInput"
+                    onclick="toggleVoiceInput()"
+                    aria-label="Nhập bằng giọng nói"
+                    aria-pressed="false"
+                    title="Nhập bằng giọng nói"
+                  >
+                    <svg class="ui-icon" aria-hidden="true">
+                      <use href="#i-mic"></use>
+                    </svg>
+                  </button>
                   <button
                     class="btn btn-primary"
                     id="btnSendAIChat"
@@ -9919,6 +10128,13 @@
                   >
                     Send
                   </button>
+                  <div
+                    class="voice-status"
+                    id="voiceStatus"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                  ></div>
                 </div>
               </div>
               <div class="action-row">
@@ -9968,7 +10184,8 @@
                 <span class="active"></span><span class="active"></span
                 ><span class="active"></span><span class="active"></span>
               </div>
-              <!-- PAGE 1: condition first -->
+
+              <!-- TRANG 1: tinh trang + phan tich ngan -->
               <div class="result-view active" id="resultViewMain">
                 <div
                   class="result-card"
@@ -9987,6 +10204,7 @@
                     style="margin-top: 8px"
                   ></ul>
                 </div>
+
                 <div
                   class="emergency-result-banner"
                   id="resultEmergencyBanner"
@@ -10001,21 +10219,15 @@
                     >Gọi 115 ngay</a
                   >
                 </div>
+
                 <div class="result-disease-card">
-                  <div
-                    class="result-disease-label"
-                    data-i18n="possibleCondition"
-                  >
-                    Possible related condition
+                  <div class="result-disease-label" data-i18n="possibleCondition">
+                    Tình trạng có thể liên quan
                   </div>
-                  <div class="result-disease-name" id="resultDiseaseName">
-                    —
-                  </div>
-                  <p
-                    class="result-disease-note"
-                    data-i18n="possibleConditionNote"
-                    style="display: none"
-                  ></p>
+                  <div class="result-disease-name" id="resultDiseaseName">—</div>
+                  <p class="result-disease-note" id="resultConditionNote">
+                    Có thể liên quan đến tình trạng trên — một khả năng cần xem xét, không phải chẩn đoán xác định.
+                  </p>
                 </div>
 
                 <div
@@ -10032,52 +10244,66 @@
                   </button>
                 </div>
 
-                <div
-                  class="result-card"
-                  id="whyCardMain"
-                  style="border-color: #7188aa; background: #fffafa"
-                >
+                <div class="result-card rx-card" id="rxAnalysisCard">
                   <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span data-i18n="whyThisCondition"
-                      >Why we suggest this</span
-                    >
+                    <span class="dot"></span> <span>Phân tích</span>
                   </div>
-                  <ul
-                    class="result-chips"
-                    id="resultWhyChips"
-                    style="margin-top: 8px"
-                  ></ul>
+                  <ul class="rx-bullets" id="resultAnalysisList"></ul>
                 </div>
 
-                <div class="result-action-card">
+                <div class="result-card rx-card" id="rxEvidenceCard">
+                  <div class="result-section-label">
+                    <span class="dot"></span> <span>Cơ sở đánh giá</span>
+                  </div>
+                  <div id="resultEvidenceBody" class="result-explain"></div>
+                </div>
+
+                <div class="result-action-card rx-card" id="rxActionsCard">
                   <div class="result-section-label">
                     <span class="dot action"></span>
-                    <span data-i18n="recommendedAction"
-                      >Recommended action</span
-                    >
+                    <span data-i18n="recommendedAction">Hành động đề xuất</span>
                   </div>
-                  <p id="resultActionShort">-</p>
+                  <div id="resultActionGroups"></div>
+                  <p class="rx-med-note" id="resultMedNote" hidden></p>
+                  <ul class="result-action-list" id="resultActionShort" hidden></ul>
                 </div>
 
-                <div class="rx-hosp" id="resultHospitalCard">
-                  <h3 id="resultHospitalTitle">
-                    Bệnh viện có thể khám tình trạng này
-                  </h3>
+                <div class="rx-warning" id="resultWarningCard">
+                  <div class="rx-warning-head">
+                    <span class="rx-warning-icon" aria-hidden="true"
+                      ><svg class="ui-icon"><use href="#i-alert"></use></svg
+                    ></span>
+                    <div class="rx-warning-titles">
+                      <strong>DẤU HIỆU CẢNH BÁO</strong>
+                      <small>Các dấu hiệu cần được chú ý</small>
+                    </div>
+                    <span class="rx-warning-badge">Quan trọng</span>
+                  </div>
+                  <ul class="rx-warning-list" id="resultWarnings"></ul>
+                  <div class="rx-warning-foot">
+                    <strong>Cần trợ giúp y tế khẩn cấp</strong>
+                    <p>
+                      Nếu xuất hiện bất kỳ dấu hiệu cảnh báo nào ở trên, hãy gọi 115 hoặc đến cơ sở y tế gần nhất. Đừng chờ hoàn thành hội thoại với AI.
+                    </p>
+                  </div>
+                </div>
 
-                  <p class="rx-hosp-sub" id="resultHospitalSub">
-                    Gợi ý theo chuyên khoa phù hợp — chỉ để tham khảo.
+                <div class="result-card rx-card" id="rxSummaryCard">
+                  <div class="result-section-label">
+                    <span class="dot"></span> <span>Tóm tắt thông tin</span>
+                  </div>
+                  <div class="rx-area-box">
+                    <small>VÙNG CƠ THỂ</small><strong id="resultBody">—</strong>
+                  </div>
+                  <div class="rx-answers-head">
+                    <strong>CÂU TRẢ LỜI CỦA BẠN</strong>
+                    <span class="rx-status-chip present">Đã ghi nhận</span>
+                  </div>
+                  <ul class="rx-answer-rows" id="rxAnswerRows"></ul>
+                  <p class="rx-empty" id="resultAnswersEmpty" hidden>
+                    Chưa có câu trả lời nào được ghi nhận.
                   </p>
-
-                  <div id="resultHospitalList"></div>
-
-                  <button
-                    class="hx-link"
-                    id="resultHospitalAll"
-                    onclick="tryNavigate('nearby')"
-                  >
-                    Xem tất cả bệnh viện →
-                  </button>
+                  <span id="resultAnswers" hidden></span>
                 </div>
 
                 <div class="action-row">
@@ -10096,63 +10322,69 @@
                     View detailed analysis →
                   </button>
                 </div>
+                <p class="result-short-note" id="resultMainNote">
+                  Chỉ mang tính tham khảo, không thay thế bác sĩ.
+                </p>
               </div>
 
-              <!-- PAGE 2: detailed analysis (no supporting factors) -->
+              <!-- TRANG 2: phan tich chi tiet -->
               <div class="result-view" id="resultViewDetail">
-                <div class="result-card">
+                <div class="result-card rx-card">
                   <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span data-i18n="explanation">Analysis</span>
+                    <span class="dot"></span> <span>Phân tích</span>
                   </div>
-                  <p class="result-explain" id="resultExplanation">-</p>
+                  <div class="result-explain" id="resultExplanation">-</div>
                 </div>
 
-                <div
-                  class="result-card"
-                  style="border-color: #7188aa; background: #fffafa"
-                >
+                <div class="result-card rx-card" id="resultEvidenceDetailCard">
                   <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span data-i18n="whyThisCondition"
-                      >Why we suggest this</span
-                    >
+                    <span class="dot"></span> <span>Cơ sở đánh giá</span>
                   </div>
-                  <ul
-                    class="result-chips"
-                    id="resultWhyChipsDetail"
-                    style="margin-top: 8px"
-                  ></ul>
+                  <div id="resultEvidenceBodyDetail"></div>
                 </div>
 
-                <div class="result-action-card">
+                <div class="result-card rx-card" id="resultDetailInfoCard">
+                  <div class="result-section-label">
+                    <span class="dot"></span>
+                    <span>Thông tin chi tiết về tình trạng này</span>
+                  </div>
+                  <div id="resultDetailInfo"></div>
+                </div>
+
+                <div class="result-card rx-card" id="resultSourcesCard">
+                  <div class="result-section-label">
+                    <span class="dot"></span> <span>Nguồn tham khảo uy tín</span>
+                  </div>
+                  <ul class="result-source-list" id="resultSources"></ul>
+                </div>
+
+                <div class="rx-hosp" id="resultHospitalCard">
+                  <h3 id="resultHospitalTitle">
+                    Bệnh viện có thể khám tình trạng này
+                  </h3>
+                  <p class="rx-hosp-sub" id="resultHospitalSub">
+                    Gợi ý theo chuyên khoa phù hợp — chỉ để tham khảo.
+                  </p>
+                  <div id="resultHospitalList"></div>
+                  <button
+                    class="hx-link"
+                    id="resultHospitalAll"
+                    onclick="tryNavigate('nearby')"
+                  >
+                    Xem tất cả bệnh viện →
+                  </button>
+                </div>
+
+                <div class="result-action-card rx-card">
                   <div class="result-section-label">
                     <span class="dot action"></span>
-                    <span data-i18n="recommendedAction"
-                      >Recommended action</span
-                    >
+                    <span data-i18n="recommendedAction">Hành động đề xuất</span>
                   </div>
-                  <p id="resultAction">-</p>
+                  <div id="resultActionGroupsDetail"></div>
+                  <ul class="result-action-list" id="resultAction" hidden></ul>
                 </div>
 
-                <div
-                  class="result-card"
-                  style="border-color: #fecdd3; background: #fffafa"
-                >
-                  <div class="result-section-label">
-                    <span class="dot warn"></span>
-                    <span style="color: var(--danger)" data-i18n="warningSigns"
-                      >Warning signs</span
-                    >
-                  </div>
-                  <ul class="result-warn-list" id="resultWarnings"></ul>
-                </div>
-
-                <div
-                  class="result-card"
-                  id="facilitiesCard"
-                  style="display: none"
-                >
+                <div class="result-card" id="facilitiesCard" style="display: none">
                   <div class="result-section-label">
                     <span class="dot warn"></span>
                     <span data-i18n="nearbyFacilities"
@@ -10167,19 +10399,6 @@
                     <use href="#i-warning"></use>
                   </svg>
                   <span class="disclaimer-text"></span>
-                </div>
-
-                <div class="result-card">
-                  <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span data-i18n="summary">Summary</span>
-                  </div>
-                  <div class="result-summary-row">
-                    <div class="result-summary-pill">
-                      <label data-i18n="yourAnswers">Your answers</label>
-                      <span id="resultAnswers">-</span>
-                    </div>
-                  </div>
                 </div>
 
                 <div class="action-row">
@@ -12563,12 +12782,15 @@
           "resultAction",
           "resultActionShort",
           "resultAnswers",
+          "resultActionGroups",
+          "resultActionGroupsDetail",
         ].forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.innerText = "—";
         });
         const warns = document.getElementById("resultWarnings");
         if (warns) warns.innerHTML = "";
+        clearRxResultBlocks();
       }
 
       function isMobileLayout() {
@@ -15207,6 +15429,7 @@
         openPage("ai-chat");
         document.getElementById("aiChatMessages").innerHTML = "";
         document.getElementById("quickReplies").innerHTML = "";
+        updateVoiceButton();
         const savedHistory = assessmentHistory.length > 0;
         if (!savedHistory) {
           aiChatStep = 0;
@@ -15287,11 +15510,7 @@
               ? "Bạn có thể mô tả thêm triệu chứng không?"
               : "Could you describe your symptoms in more detail?"),
         );
-        const botMsg = document.createElement("div");
-        botMsg.className = "ai-msg bot";
-        botMsg.textContent = prompt;
-        document.getElementById("aiChatMessages").appendChild(botMsg);
-        document.getElementById("aiChatMessages").scrollTop = 9999;
+        showChatQuestionCard(prompt);
         if (addToHistory)
           assessmentHistory.push({
             role: "assistant",
@@ -15311,6 +15530,39 @@
           document.querySelectorAll("#quickReplies .quick-reply.option.active"),
         ).map((button) => button.dataset.value || button.textContent);
       }
+      function showChatQuestionCard(prompt) {
+        const card = document.getElementById("aiQuestionCard");
+        const text = document.getElementById("aiQuestionText");
+        if (!card || !text) return;
+        text.textContent = prompt;
+        card.hidden = false;
+        card.classList.remove("is-new");
+        void card.offsetWidth;
+        card.classList.add("is-new");
+        const chat = document.getElementById("aiChatMessages");
+        if (chat) chat.scrollTop = 9999;
+      }
+      function hideChatQuestionCard() {
+        const card = document.getElementById("aiQuestionCard");
+        if (card) card.hidden = true;
+      }
+      function flushChatQuestionToTranscript() {
+        const card = document.getElementById("aiQuestionCard");
+        const text = document.getElementById("aiQuestionText");
+        if (!card || card.hidden || !text) return;
+        const prompt = String(text.textContent || "").trim();
+        if (prompt) {
+          const divider = document.createElement("div");
+          divider.className = "ai-q-divider";
+          divider.textContent = currentLang === "vi" ? "Bạn đã trả lời" : "Your answer";
+          document.getElementById("aiChatMessages").appendChild(divider);
+          const botMsg = document.createElement("div");
+          botMsg.className = "ai-msg bot";
+          botMsg.textContent = prompt;
+          document.getElementById("aiChatMessages").appendChild(botMsg);
+        }
+        hideChatQuestionCard();
+      }
       function renderBackendQuestionOptions(question) {
         const quick = document.getElementById("quickReplies");
         if (!quick) return;
@@ -15318,9 +15570,14 @@
         const options = Array.isArray(question?.options)
           ? question.options
           : [];
-        if (!options.length) return;
+        if (!options.length) {
+          updateQuestionCardLabel();
+          return;
+        }
         const isSingle =
           String(question?.inputType || "").toUpperCase() === "SINGLE_CHOICE";
+        const group = document.createElement("div");
+        group.className = "quick-choice-group";
         options.forEach((option) => {
           const value =
             typeof option === "string"
@@ -15332,17 +15589,24 @@
           button.className = "quick-reply option";
           button.dataset.value = value;
           button.textContent = value;
+          button.setAttribute("aria-pressed", "false");
           button.onclick = () => {
             if (assessmentRequestPending || aiFinished) return;
             if (isSingle) {
               quick
                 .querySelectorAll(".quick-reply.option")
-                .forEach((item) => item.classList.remove("active"));
+                .forEach((item) => {
+                  item.classList.remove("active");
+                  item.setAttribute("aria-pressed", "false");
+                });
             }
-            button.classList.toggle("active");
+            const active = button.classList.toggle("active");
+            button.setAttribute("aria-pressed", String(active));
+            updateChoiceSendButton();
           };
-          quick.appendChild(button);
+          group.appendChild(button);
         });
+        quick.appendChild(group);
         const other = document.createElement("button");
         other.type = "button";
         other.className = "quick-reply quick-reply-other";
@@ -15352,13 +15616,46 @@
           if (assessmentRequestPending || aiFinished) return;
           quick
             .querySelectorAll(".quick-reply.option")
-            .forEach((item) => item.classList.remove("active"));
+            .forEach((item) => {
+              item.classList.remove("active");
+              item.setAttribute("aria-pressed", "false");
+            });
+          updateChoiceSendButton();
           document.getElementById("aiChatInput")?.focus();
         };
         quick.appendChild(other);
+        const sendChoice = document.createElement("button");
+        sendChoice.type = "button";
+        sendChoice.className = "quick-reply send-choice";
+        sendChoice.id = "btnSendChoice";
+        sendChoice.disabled = true;
+        sendChoice.textContent =
+          currentLang === "vi" ? "Gửi lựa chọn →" : "Send choices →";
+        sendChoice.onclick = () => {
+          if (assessmentRequestPending || aiFinished) return;
+          const picked = getSelectedQuickOptions();
+          if (!picked.length) return;
+          answerWithQuick(picked.join(", "));
+        };
+        quick.appendChild(sendChoice);
+        updateQuestionCardLabel();
+        updateVoiceButton();
+      }
+      function updateChoiceSendButton() {
+        const button = document.getElementById("btnSendChoice");
+        if (!button) return;
+        const count = getSelectedQuickOptions().length;
+        button.disabled = count === 0;
+        const base = currentLang === "vi" ? "Gửi lựa chọn" : "Send choices";
+        button.textContent = count > 1 ? `${base} (${count}) →` : `${base} →`;
+      }
+      function updateQuestionCardLabel() {
+        const label = document.querySelector("#aiQuestionCard .ai-question-label");
+        if (label) label.textContent = currentLang === "vi" ? "Câu hỏi" : "Question";
       }
       function answerWithQuick(text) {
         if (assessmentRequestPending || aiFinished) return;
+        flushChatQuestionToTranscript();
         addUserMessage(text);
         aiAnswers.push(text);
         assessmentHistory.push({
@@ -15386,6 +15683,150 @@
         if (!question || aiFinished || assessmentRequestPending) return;
         answerWithQuick(question);
       }
+      let voiceRecognition = null;
+      let voiceListening = false;
+      let voiceFinalText = "";
+      let voiceBaseText = "";
+      const VOICE_TEXT = {
+        vi: {
+          unsupported:
+            "Trình duyệt này không hỗ trợ nhập bằng giọng nói. Bạn hãy gõ câu trả lời.",
+          listening: "Đang nghe… Hãy nói rõ triệu chứng của bạn.",
+          done: "Đã nhận giọng nói. Bấm Gửi để trả lời.",
+          denied: "Trình duyệt chưa được cấp quyền dùng micrô.",
+          nospeech: "Chưa nghe được giọng nói. Bạn thử nói lại gần micrô hơn.",
+          network: "Không kết nối được máy chủ nhận giọng nói. Hãy thử lại.",
+          error: "Không dùng được micrô. Bạn hãy gõ câu trả lời.",
+          start: "Bấm để nhập bằng giọng nói",
+          stop: "Đang nghe — bấm để dừng",
+          placeholder: "Bấm micrô và nói câu trả lời…",
+        },
+        en: {
+          unsupported:
+            "This browser does not support voice input. Please type your answer.",
+          listening: "Listening… Please say your symptoms clearly.",
+          done: "Voice received. Press Send to answer.",
+          denied: "The browser has no microphone permission.",
+          nospeech: "No speech detected. Try speaking closer to the microphone.",
+          network: "Cannot reach the speech service. Please try again.",
+          error: "The microphone is not available. Please type your answer.",
+          start: "Tap to answer by voice",
+          stop: "Listening — tap to stop",
+          placeholder: "Tap the microphone and speak…",
+        },
+      };
+      function voiceStrings() {
+        return VOICE_TEXT[currentLang] || VOICE_TEXT.vi;
+      }
+      function setVoiceStatus(kind, message) {
+        const box = document.getElementById("voiceStatus");
+        if (!box) return;
+        box.classList.remove("listening", "done", "error");
+        if (!kind) {
+          box.hidden = true;
+          box.textContent = "";
+          return;
+        }
+        box.hidden = false;
+        box.classList.add(kind);
+        box.textContent = message || "";
+      }
+      function updateVoiceButton() {
+        const button = document.getElementById("btnVoiceInput");
+        if (!button) return;
+        const text = voiceStrings();
+        button.classList.toggle("is-listening", voiceListening);
+        button.setAttribute("aria-pressed", String(voiceListening));
+        button.title = voiceListening ? text.stop : text.start;
+        button.setAttribute("aria-label", button.title);
+      }
+      function getVoiceRecognition() {
+        const Speech =
+          window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) return null;
+        if (!voiceRecognition) {
+          voiceRecognition = new Speech();
+          voiceRecognition.continuous = true;
+          voiceRecognition.interimResults = true;
+          voiceRecognition.maxAlternatives = 1;
+          voiceRecognition.onresult = (event) => {
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; i += 1) {
+              const chunk = String(event.results[i][0].transcript || "");
+              if (event.results[i].isFinal) voiceFinalText += chunk + " ";
+              else interim += chunk;
+            }
+            const input = document.getElementById("aiChatInput");
+            if (input) {
+              input.value = (voiceBaseText + " " + voiceFinalText + interim)
+                .replace(/\s+/g, " ")
+                .trim();
+            }
+            if (interim) setVoiceStatus("listening", voiceStrings().listening);
+          };
+          voiceRecognition.onerror = (event) => {
+            const text = voiceStrings();
+            const code = String(event?.error || "");
+            let message = text.error;
+            if (code === "not-allowed" || code === "service-not-allowed")
+              message = text.denied;
+            else if (code === "no-speech") message = text.nospeech;
+            else if (code === "network") message = text.network;
+            setVoiceStatus("error", message);
+          };
+          voiceRecognition.onend = () => {
+            const hadText = String(
+              document.getElementById("aiChatInput")?.value || "",
+            ).trim();
+            voiceListening = false;
+            updateVoiceButton();
+            if (hadText) setVoiceStatus("done", voiceStrings().done);
+          };
+        }
+        return voiceRecognition;
+      }
+      function startVoiceInput() {
+        const button = document.getElementById("btnVoiceInput");
+        if (assessmentRequestPending || aiFinished) return;
+        const recognition = getVoiceRecognition();
+        if (!recognition) {
+          setVoiceStatus("error", voiceStrings().unsupported);
+          return;
+        }
+        const input = document.getElementById("aiChatInput");
+        voiceBaseText = String(input?.value || "");
+        voiceFinalText = "";
+        try {
+          recognition.lang = currentLang === "vi" ? "vi-VN" : "en-US";
+          recognition.start();
+          voiceListening = true;
+          updateVoiceButton();
+          setVoiceStatus("listening", voiceStrings().listening);
+          if (input && !input.value)
+            input.placeholder = voiceStrings().placeholder;
+        } catch (error) {
+          voiceListening = false;
+          updateVoiceButton();
+          setVoiceStatus("error", voiceStrings().error);
+        }
+        button?.setAttribute("aria-pressed", "true");
+      }
+      function stopVoiceInput(options) {
+        const silent = !!(options && options.silent);
+        if (voiceRecognition && voiceListening) {
+          try {
+            voiceRecognition.stop();
+          } catch (error) {}
+        }
+        voiceListening = false;
+        updateVoiceButton();
+        if (silent) setVoiceStatus(null);
+      }
+      function toggleVoiceInput() {
+        if (voiceListening) stopVoiceInput();
+        else startVoiceInput();
+      }
+
       function addUserMessage(text) {
         const msg = document.createElement("div");
         msg.className = "ai-msg user";
@@ -15902,6 +16343,8 @@
               : `Estimated confidence: ${Math.round(Math.min(1, confidenceValue) * 100)}%. For reference only.`
             : "",
           disclaimer: resultToText(rawResult.disclaimer || response.disclaimer),
+          jsonAction: rawResult.jsonAction || rawResult.json_action || null,
+          possibleConditions: conditionList,
         };
         aiFinished = true;
         currentBackendQuestion = null;
@@ -16301,38 +16744,77 @@
           currentLang === "vi"
             ? "Chưa có thông tin trong phản hồi."
             : "No information was provided.";
+        const jsonAction = rxJsonAction(rawResult, result);
         document.getElementById("resultDiseaseName").textContent =
           result.disease_name ||
           (currentLang === "vi"
             ? "Chưa đủ thông tin để gợi ý tình trạng"
             : "Not enough information for a suggestion");
-        document.getElementById("resultExplanation").textContent =
+        const explanationText =
           result.explanation ||
           (currentLang === "vi"
             ? "Một số thông tin trả về còn thiếu. Vui lòng thử lại hoặc hoàn tất câu hỏi để xem kết quả."
             : "Some response information is missing. Please try again or complete the questions to view a result.");
+        document.getElementById("resultExplanation").textContent = explanationText;
+        const evidenceBody = document.getElementById("resultEvidenceBody");
+        const evidenceCard = document.getElementById("rxEvidenceCard");
+        const analysisKey = String(
+          (result.supporting_factors || []).join(" "),
+        )
+          .replace(/\s+/g, " ")
+          .trim();
+        const repeatsAnalysis =
+          !!analysisKey &&
+          analysisKey.indexOf(String(explanationText).replace(/\s+/g, " ").trim()) !==
+            -1;
+        evidenceBody.textContent = explanationText;
+        if (evidenceCard) evidenceCard.hidden = repeatsAnalysis;
+        const evidenceDetail = document.getElementById("resultEvidenceBodyDetail");
+        if (evidenceDetail) {
+          evidenceDetail.replaceChildren();
+          const factors = result.supporting_factors.length
+            ? result.supporting_factors
+            : [whyFallback];
+          const list = document.createElement("ul");
+          list.className = "rx-bullets";
+          factors.forEach((item) => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            list.appendChild(li);
+          });
+          evidenceDetail.appendChild(list);
+        }
         document.getElementById("resultAction").textContent =
-          result.recommended_action ||
-          (currentLang === "vi"
-            ? "Nếu triệu chứng nghiêm trọng hoặc xấu đi, hãy liên hệ cơ sở y tế."
-            : "If symptoms are severe or getting worse, contact a health professional.");
-        document.getElementById("resultActionShort").textContent =
-          document.getElementById("resultAction").textContent;
-        setResultList("resultWarnings", result.warning_signs, noData);
+          result.recommended_action || "";
         setResultList(
-          "resultWhyChips",
+          "resultAnalysisList",
           result.supporting_factors.length
             ? result.supporting_factors
             : [whyFallback],
           whyFallback,
         );
-        setResultList(
-          "resultWhyChipsDetail",
-          result.supporting_factors.length
-            ? result.supporting_factors
-            : [whyFallback],
-          whyFallback,
+        renderRxGroups("resultActionGroups", jsonAction, result.recommended_action);
+        renderRxGroups(
+          "resultActionGroupsDetail",
+          jsonAction,
+          result.recommended_action,
         );
+        renderRxWarnings(jsonAction, result.warning_signs);
+        renderRxSources(jsonAction);
+        renderRxDetailInfo(result);
+        renderRxAnswers();
+        document.getElementById("resultBody").textContent = areaLabel || "—";
+        const medNote = document.getElementById("resultMedNote");
+        if (medNote) {
+          const noteText = resultToText(
+            result.medication_note ||
+              result.medicationNote ||
+              jsonAction.medication_note ||
+              jsonAction.medicationNote,
+          );
+          medNote.textContent = noteText;
+          medNote.hidden = !noteText;
+        }
         const noteEl = document.querySelector(".result-disease-note");
         if (noteEl) {
           const caution =
@@ -16425,7 +16907,7 @@
         document.getElementById("resultAnswers").innerText =
           aiAnswers.join(" · ") || "—";
 
-        // Render disclaimer
+                // Render disclaimer
         const disclaimerEl = document.getElementById("resultDisclaimer");
         if (disclaimerEl) {
           const disclaimerText =
@@ -16479,6 +16961,226 @@
         } catch (e) {}
         openPage("results");
       }
+      function rxJsonAction(rawResult, result) {
+        const pick = (obj) =>
+          obj && typeof obj === "object"
+            ? obj.jsonAction || obj.json_action || null
+            : null;
+        return pick(rawResult) || pick(result) || pick(rawResult?.result) || {};
+      }
+      function rxList(value) {
+        return resultToList(value);
+      }
+      function renderRxGroups(targetId, action, fallbackSteps) {
+        const box = document.getElementById(targetId);
+        if (!box) return;
+        box.replaceChildren();
+        const groups = [
+          {
+            title: currentLang === "vi" ? "Nên làm" : "What to do",
+            items: rxList(action.should_do || action.shouldDo),
+          },
+          {
+            title: currentLang === "vi" ? "Nên tránh" : "What to avoid",
+            items: rxList(action.should_avoid || action.shouldAvoid),
+            cls: "doctor",
+          },
+        ];
+        if (!groups[0].items.length && !groups[1].items.length) {
+          groups[0].items = rxList(fallbackSteps);
+        }
+        groups.forEach((group) => {
+          if (!group.items.length) return;
+          const wrap = document.createElement("div");
+          wrap.className = "rx-action-group" + (group.cls ? " " + group.cls : "");
+          const title = document.createElement("p");
+          title.className = "rx-action-title";
+          title.textContent = group.title;
+          const list = document.createElement("ul");
+          list.className =
+            "rx-bullets rx-plan-list " + (group.cls === "doctor" ? "dont" : "do");
+          group.items.forEach((item) => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            list.appendChild(li);
+          });
+          wrap.append(title, list);
+          box.appendChild(wrap);
+        });
+        if (!box.children.length) {
+          const empty = document.createElement("p");
+          empty.className = "rx-empty";
+          empty.textContent =
+            currentLang === "vi"
+              ? "Chưa có hướng dẫn trong phản hồi."
+              : "No guidance in the response.";
+          box.appendChild(empty);
+        }
+      }
+      function renderRxWarnings(action, fallbackWarnings) {
+        const list = document.getElementById("resultWarnings");
+        if (!list) return;
+        list.replaceChildren();
+        let items = rxList(action.warning_signs || action.warningSigns);
+        if (!items.length) items = rxList(fallbackWarnings);
+        const emergency = rxList(
+          action.when_to_seek_emergency_care ||
+            action.whenToSeekEmergencyCare,
+        );
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          const icon = document.createElement("span");
+          icon.className = "rx-warning-item-icon";
+          icon.innerHTML =
+            '<svg class="ui-icon" aria-hidden="true"><use href="#i-alert"></use></svg>';
+          const body = document.createElement("span");
+          body.className = "rx-warning-item-body";
+          const strong = document.createElement("strong");
+          strong.textContent = item;
+          body.appendChild(strong);
+          li.append(icon, body);
+          list.appendChild(li);
+        });
+        emergency.forEach((item, index) => {
+          const li = document.createElement("li");
+          const icon = document.createElement("span");
+          icon.className = "rx-warning-item-icon";
+          icon.innerHTML =
+            '<svg class="ui-icon" aria-hidden="true"><use href="#i-phone"></use></svg>';
+          const body = document.createElement("span");
+          body.className = "rx-warning-item-body";
+          if (index === 0) {
+            const strong = document.createElement("strong");
+            strong.textContent =
+              currentLang === "vi"
+                ? "Khi cần cấp cứu"
+                : "When to get emergency care";
+            body.appendChild(strong);
+          }
+          const span = document.createElement("span");
+          span.textContent = item;
+          body.appendChild(span);
+          li.append(icon, body);
+          list.appendChild(li);
+        });
+        if (!list.children.length) {
+          const li = document.createElement("li");
+          li.textContent =
+            currentLang === "vi"
+              ? "Chưa có dấu hiệu cảnh báo trong phản hồi."
+              : "No warning signs in the response.";
+          list.appendChild(li);
+        }
+      }
+      function renderRxAnswers() {
+        const list = document.getElementById("rxAnswerRows");
+        const empty = document.getElementById("resultAnswersEmpty");
+        if (!list) return;
+        list.replaceChildren();
+        const questions = assessmentHistory
+          .filter((item) => item.role === "assistant")
+          .map((item) => String(item.content || "").trim());
+        const answers = aiAnswers.map((item) => String(item || "").trim());
+        const rows = answers.map((answer, index) => ({
+          question: questions[index] || "",
+          answer,
+        }));
+        rows.forEach((row) => {
+          const li = document.createElement("li");
+          if (row.question) {
+            const q = document.createElement("span");
+            q.className = "rx-ans-q";
+            q.textContent = row.question;
+            li.appendChild(q);
+          }
+          const a = document.createElement("span");
+          a.className = "rx-ans-a present";
+          a.textContent = row.answer;
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+        if (empty) empty.hidden = rows.length > 0;
+      }
+      function renderRxSources(action) {
+        const list = document.getElementById("resultSources");
+        const card = document.getElementById("resultSourcesCard");
+        if (!list || !card) return;
+        list.replaceChildren();
+        const sources = Array.isArray(action.sources) ? action.sources : [];
+        sources.forEach((source) => {
+          const item = typeof source === "string" ? { title: source } : source;
+          if (!item) return;
+          const title = String(item.title || item.name || item.label || "").trim();
+          const url = String(item.url || item.link || "").trim();
+          if (!title && !url) return;
+          const li = document.createElement("li");
+          if (/^https?:\/\//i.test(url)) {
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = title || url;
+            li.appendChild(link);
+          } else {
+            li.textContent = title || url;
+          }
+          const publisher = String(item.publisher || item.source || "").trim();
+          if (publisher) {
+            const small = document.createElement("small");
+            small.textContent = publisher;
+            li.appendChild(small);
+          }
+          list.appendChild(li);
+        });
+        card.hidden = list.children.length === 0;
+      }
+      function renderRxDetailInfo(result) {
+        const box = document.getElementById("resultDetailInfo");
+        if (!box) return;
+        box.replaceChildren();
+        const conditions = normalizeConditionList(
+          result.possibleConditions ||
+            result.possible_conditions ||
+            result.conditions,
+        );
+        const description =
+          conditions.map((item) => item.description).filter(Boolean)[0] ||
+          resultToText(result.disease_overview || result.description || "");
+        if (description) {
+          const p = document.createElement("p");
+          p.className = "result-explain";
+          p.textContent = description;
+          box.appendChild(p);
+        } else {
+          const p = document.createElement("p");
+          p.className = "rx-empty";
+          p.textContent =
+            currentLang === "vi"
+              ? "Chưa có mô tả chi tiết trong phản hồi."
+              : "No detailed description in the response.";
+          box.appendChild(p);
+        }
+      }
+      function clearRxResultBlocks() {
+        [
+          "resultAnalysisList",
+          "resultActionGroups",
+          "resultActionGroupsDetail",
+          "resultWarnings",
+          "rxAnswerRows",
+          "resultSources",
+          "resultDetailInfo",
+          "resultEvidenceBody",
+          "resultEvidenceBodyDetail",
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.replaceChildren();
+        });
+        const note = document.getElementById("resultMedNote");
+        if (note) note.hidden = true;
+        hideChatQuestionCard();
+      }
+
       function submitAssessmentAge() {
         const age = Number(document.getElementById("assessmentAgeInput").value);
         const error = document.getElementById("assessmentAgeError");
@@ -16647,6 +17349,8 @@
             ? "Bạn có thể quay lại và thử gửi lại câu trả lời."
             : "You can go back and submit your answers again.";
         document.getElementById("resultAction").textContent = retry;
+        document.getElementById("resultActionGroups").textContent = retry;
+        document.getElementById("resultActionGroupsDetail").textContent = retry;
         document.getElementById("resultActionShort").textContent = retry;
         const note = document.querySelector(".result-disease-note");
         if (note) {
@@ -16656,7 +17360,7 @@
               : "A connection error occurred";
           note.style.display = "block";
         }
-        ["resultWarnings", "resultWhyChips", "resultWhyChipsDetail"].forEach(
+        ["resultWarnings", "resultAnalysisList"].forEach(
           (id) => document.getElementById(id)?.replaceChildren(),
         );
         document.getElementById("facilitiesCard").style.display = "none";

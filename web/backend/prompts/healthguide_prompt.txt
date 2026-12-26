@@ -428,6 +428,18 @@ Cấu trúc:
       "Khuyến nghị xử lý an toàn thứ nhất.",
       "Khuyến nghị xử lý an toàn thứ hai."
     ],
+    "should_avoid": [
+      "Điều nên tránh thứ nhất.",
+      "Điều nên tránh thứ hai."
+    ],
+    "warning_signs": [
+      "Dấu hiệu cần chú ý thứ nhất.",
+      "Dấu hiệu cần chú ý thứ hai."
+    ],
+    "when_to_seek_emergency_care": [
+      "Tình huống cần đi khám khẩn cấp thứ nhất.",
+      "Tình huống cần đi khám khẩn cấp thứ hai."
+    ],
     "uncertainty_disclaimer": "Thông tin chỉ mang tính chất tham khảo và định hướng ban đầu, không thay thế việc thăm khám và chẩn đoán của bác sĩ."
   }
 }
@@ -441,7 +453,12 @@ Quy tắc:
 - Mọi bệnh trong mảng phải tồn tại trong `candidate_diseases_db`.
 - Không được tự tạo tên bệnh.
 - `reasoning` phải giải thích dựa trên dữ liệu thực tế.
-- `next_steps` phải chứa các khuyến nghị an toàn, thiết thực.
+- `next_steps` phải chứa các khuyến nghị an toàn, thiết thực. Đây là phần "việc nên làm".
+- `should_avoid` chứa 2 đến 5 việc người dùng nên tránh, dựa trên triệu chứng đã khai báo. Không đưa lời khuyên về thuốc kê đơn.
+- `warning_signs` chứa 2 đến 5 dấu hiệu cần chú ý. Mỗi dòng là một dấu hiệu cụ thể, không viết chung chung.
+- `when_to_seek_emergency_care` chứa 2 đến 5 tình huống phải đi khám khẩn cấp. Chỉ nêu tình huống, không nêu tên cơ sở y tế.
+- Mỗi phần tử của `should_avoid`, `warning_signs`, `when_to_seek_emergency_care` là một chuỗi tiếng Việt ngắn, không chứa JSON lồng nhau.
+- Không trả về nguồn tham khảo, đường dẫn hoặc trích dẫn. Backend tự gắn danh sách nguồn và mức độ ưu tiên.
 - Không đưa thông tin cơ sở y tế chưa được xác minh.
 - Nếu không thể chọn bệnh một cách có trách nhiệm, phải thông báo kết quả chưa đủ cơ sở trong phần giải thích và không tự tạo bệnh.
 

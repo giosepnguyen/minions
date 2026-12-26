@@ -165,6 +165,7 @@ class AssessmentResult(BaseModel):
     emergencyFacilities: List[EmergencyFacility] = Field(
         default_factory=list
     )
+    jsonAction: Optional[Dict[str, Any]] = None
 
 class NextAction(BaseModel):
     type: str
@@ -320,6 +321,73 @@ def question_response(
     }
 
 
+# Nguồn tham khảo cố định. Không lấy nguồn do AI sinh ra để tránh
+# đường dẫn không tồn tại.
+REFERENCE_SOURCES = [
+    {
+        "name": "Tổ chức Y tế Thế giới (WHO)",
+        "url": "https://www.who.int/",
+    },
+    {
+        "name": "Bộ Y tế Việt Nam",
+        "url": "https://moh.gov.vn/",
+    },
+    {
+        "name": "MedlinePlus - Thư viện Y khoa Quốc gia Hoa Kỳ",
+        "url": "https://medlineplus.gov/",
+    },
+]
+
+
+def as_text_list(value: Any, limit: int = 8) -> List[str]:
+    """Đưa một trường của Gemini về danh sách chuỗi sạch, không trùng."""
+
+    if isinstance(value, str):
+        value = [value]
+
+    if not isinstance(value, list):
+        return []
+
+    items: List[str] = []
+
+    for item in value:
+        if not isinstance(item, str):
+            continue
+
+        text = item.strip()
+
+        if text and text not in items:
+            items.append(text)
+
+        if len(items) >= limit:
+            break
+
+    return items
+
+
+def build_json_action(
+    triage_level: str,
+    assessment: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Gộp đề xuất xử lý, mức độ ưu tiên và nguồn tham khảo."""
+
+    return {
+        "triage_level": triage_level,
+        "should_do": as_text_list(
+            assessment.get("should_do") or assessment.get("next_steps")
+        ),
+        "should_avoid": as_text_list(assessment.get("should_avoid")),
+        "warning_signs": as_text_list(
+            assessment.get("warning_signs")
+            or assessment.get("warningSigns")
+        ),
+        "when_to_seek_emergency_care": as_text_list(
+            assessment.get("when_to_seek_emergency_care")
+        ),
+        "sources": [dict(item) for item in REFERENCE_SOURCES],
+    }
+
+
 def completed_response(
     session_id: str,
     answers: Dict[str, str],
@@ -366,6 +434,10 @@ def completed_response(
                 "recommendations": next_steps,
                 "warningSigns": [],
                 "emergencyFacilities": [],
+                "jsonAction": build_json_action(
+                    "MEDIUM",
+                    {"next_steps": next_steps},
+                ),
             },
         },
     }
@@ -416,6 +488,10 @@ def emergency_response(session_id: str) -> Dict[str, Any]:
                 ),
                 "warningSigns": [],
                 "emergencyFacilities": emergency_facilities,
+                "jsonAction": build_json_action(
+                    "CRITICAL",
+                    {"should_do": [recommended_action]},
+                ),
             },
         },
     }
@@ -1082,6 +1158,10 @@ def convert_gemini_response(
                     "recommendations": next_steps,
                     "warningSigns": [],
                     "emergencyFacilities": [],
+                    "jsonAction": build_json_action(
+                        urgency,
+                        assessment,
+                    ),
                 },
             },
         }
@@ -1119,6 +1199,17 @@ def convert_gemini_response(
                     "recommendations": recommendations,
                     "warningSigns": [],
                     "emergencyFacilities": [],
+                    "jsonAction": build_json_action(
+                        "CRITICAL",
+                        {
+                            "should_do": recommendations,
+                            "should_avoid": ai_result.get("should_avoid"),
+                            "warning_signs": ai_result.get("warning_signs"),
+                            "when_to_seek_emergency_care": ai_result.get(
+                                "when_to_seek_emergency_care"
+                            ),
+                        },
+                    ),
                 },
             },
         }
@@ -1229,6 +1320,10 @@ def convert_gemini_response(
                     "recommendations": next_steps,
                     "warningSigns": [],
                     "emergencyFacilities": [],
+                    "jsonAction": build_json_action(
+                        urgency,
+                        assessment,
+                    ),
                 },
             },
         }
@@ -1253,6 +1348,19 @@ def convert_gemini_response(
                     ],
                     "warningSigns": [],
                     "emergencyFacilities": [],
+                    "jsonAction": build_json_action(
+                        "CRITICAL",
+                        {
+                            "should_do": [
+                                ai_result.get("recommended_action", "")
+                            ],
+                            "should_avoid": ai_result.get("should_avoid"),
+                            "warning_signs": ai_result.get("warning_signs"),
+                            "when_to_seek_emergency_care": ai_result.get(
+                                "when_to_seek_emergency_care"
+                            ),
+                        },
+                    ),
                 },
             },
         }
