@@ -15439,6 +15439,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
             timestamp: new Date().toISOString(),
           });
         renderBackendQuestionOptions(currentBackendQuestion);
+        const _chat = document.getElementById("aiChatMessages");
+        if (_chat) _chat.scrollTop = _chat.scrollHeight;
         aiChatStep = assessmentHistory.filter(
           (item) => item.role === "assistant",
         ).length;
@@ -15735,8 +15737,9 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         const msg = document.createElement("div");
         msg.className = "ai-msg bot";
         msg.textContent = text;
-        document.getElementById("aiChatMessages").appendChild(msg);
-        document.getElementById("aiChatMessages").scrollTop = 9999;
+        const chat = document.getElementById("aiChatMessages");
+        chat.appendChild(msg);
+        chat.scrollTop = chat.scrollHeight;
       }
 
       function validateMockApiResponse(response) {
