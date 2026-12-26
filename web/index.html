@@ -15530,30 +15530,24 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           group.appendChild(button);
         });
         quick.appendChild(group);
-        const sendChoice = document.createElement("button");
-        sendChoice.type = "button";
-        sendChoice.className = "quick-reply send-choice";
-        sendChoice.id = "btnSendChoice";
-        sendChoice.disabled = true;
-        sendChoice.textContent =
-          currentLang === "vi" ? "Gửi lựa chọn →" : "Send choices →";
-        sendChoice.onclick = () => {
-          if (assessmentRequestPending || aiFinished) return;
-          const picked = getSelectedQuickOptions();
-          if (!picked.length) return;
-          answerWithQuick(picked.join(", "));
-        };
-        quick.appendChild(sendChoice);
         updateQuestionCardLabel();
         updateVoiceButton();
       }
       function updateChoiceSendButton() {
-        const button = document.getElementById("btnSendChoice");
-        if (!button) return;
+        // Nút Gửi chính gửi cả lựa chọn đã chọn, nên không cần nút riêng.
+        const send = document.getElementById("btnSendAIChat");
+        if (!send) return;
         const count = getSelectedQuickOptions().length;
-        button.disabled = count === 0;
-        const base = currentLang === "vi" ? "Gửi lựa chọn" : "Send choices";
-        button.textContent = count > 1 ? `${base} (${count}) →` : `${base} →`;
+        if (count > 0 && !assessmentRequestPending && !aiFinished) {
+          send.textContent =
+            count > 1
+              ? `${currentLang === "vi" ? "Gửi" : "Send"} (${count})`
+              : currentLang === "vi"
+                ? "Gửi"
+                : "Send";
+        } else {
+          send.textContent = currentLang === "vi" ? "Gửi" : "Send";
+        }
       }
       function updateQuestionCardLabel() {
         const label = document.querySelector("#aiQuestionCard .ai-question-label");
@@ -15583,8 +15577,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         const imageOnlyText =
           currentLang === "vi" ? "Ảnh tôi vừa gửi" : "The photo I just sent";
         const question =
-          text ||
-          (picked.length ? picked.join(", ") : "") ||
+          [text, picked.join(", ")].filter(Boolean).join(", ") ||
           (capturedImage ? imageOnlyText : "");
         if (!question || aiFinished || assessmentRequestPending) return;
         answerWithQuick(question);
@@ -15822,7 +15815,10 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         const sendButton = document.getElementById("btnSendAIChat");
         const micButton = document.getElementById("btnVoiceInput");
         if (input) input.disabled = aiFinished;
-        if (sendButton) sendButton.disabled = pending || aiFinished;
+        if (sendButton) {
+          sendButton.disabled = pending || aiFinished;
+          sendButton.textContent = currentLang === "vi" ? "Gửi" : "Send";
+        }
         if (micButton) micButton.disabled = pending || aiFinished;
         document.querySelectorAll("#quickReplies button").forEach((button) => {
           button.disabled = pending || aiFinished;
@@ -19541,7 +19537,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       .quick-replies{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
       .quick-replies .quick-choice-group{flex-direction:column;flex-wrap:nowrap;gap:8px}
       .quick-replies .quick-reply{flex:0 0 auto;width:100%;text-align:left;justify-content:flex-start;border-radius:12px;min-height:44px;font-size:15.5px;padding:10px 14px}
-      #quickReplies #btnSendChoice{flex:0 0 auto;width:100%;height:auto;min-height:48px;position:sticky;bottom:0;z-index:2;background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 -6px 10px rgba(255,255,255,.9)}
       body.is-chat .quick-replies{max-height:38dvh;overflow-y:auto}
       /* Thứ tự trang kết quả: 1 bệnh, 2 hành động, 3 cảnh báo, 4 cơ sở, 5 tóm tắt */
       #resultViewMain{display:flex;flex-direction:column}
