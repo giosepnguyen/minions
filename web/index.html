@@ -6482,7 +6482,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
 .rx-plan-list li{position:relative;padding:0 0 0 16px;font-size:14px;line-height:1.5;color:#2F463D;}
 .rx-plan-list.do li::before{content:"";position:absolute;left:2px;top:.58em;width:6px;height:6px;border-radius:50%;background:var(--green);}
 .rx-plan-list.dont li{color:#7A4A45;}
-.rx-plan-list.dont li::before{content:"\2715";position:absolute;left:0;top:0;font-size:10px;line-height:1.9;color:#C0392B;font-weight:700;}
+.rx-plan-list.dont li::before{content:"\2715";position:absolute;left:0;top:0;font-size:10px;line-height:1.9;color:#C0392B;font-weight:700;width:auto;height:auto;border-radius:0;background:none;}
 .rx-plan-list.warn li{color:#8C2018;}
 .rx-plan-list.warn li::before{content:"";position:absolute;left:2px;top:.58em;width:6px;height:6px;border-radius:50%;background:#C0392B;}
 .rx-plan-sources{margin:10px 0 0;font-size:12.5px;color:#6B7F78;}
@@ -10132,9 +10132,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                   <div class="result-section-label">
                     <span class="dot"></span> <span>Tóm tắt thông tin</span>
                   </div>
-                  <div class="rx-area-box">
-                    <small>VÙNG CƠ THỂ</small><strong id="resultBody">—</strong>
-                  </div>
+                  <span id="resultBody" hidden>—</span>
                   <div class="rx-answers-head">
                     <strong>CÂU TRẢ LỜI CỦA BẠN</strong>
                     <span class="rx-status-chip present">Đã ghi nhận</span>
@@ -10162,7 +10160,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                     View detailed analysis →
                   </button>
                 </div>
-                <p class="result-short-note" id="resultMainNote">
+                <p class="result-short-note" id="resultMainNote" style="font-size:11px;color:#8A9A94;text-align:center;margin-top:18px;">
                   Chỉ mang tính tham khảo, không thay thế bác sĩ.
                 </p>
               </div>
@@ -16933,40 +16931,30 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         );
         items.forEach((item) => {
           const li = document.createElement("li");
-          const icon = document.createElement("span");
-          icon.className = "rx-warning-item-icon";
-          icon.innerHTML =
-            '<svg class="ui-icon" aria-hidden="true"><use href="#i-alert"></use></svg>';
           const body = document.createElement("span");
           body.className = "rx-warning-item-body";
           const strong = document.createElement("strong");
           strong.textContent = item;
           body.appendChild(strong);
-          li.append(icon, body);
+          li.append(body);
           list.appendChild(li);
         });
-        emergency.forEach((item, index) => {
+        if (emergency.length) {
           const li = document.createElement("li");
-          const icon = document.createElement("span");
-          icon.className = "rx-warning-item-icon";
-          icon.innerHTML =
-            '<svg class="ui-icon" aria-hidden="true"><use href="#i-phone"></use></svg>';
           const body = document.createElement("span");
           body.className = "rx-warning-item-body";
-          if (index === 0) {
-            const strong = document.createElement("strong");
-            strong.textContent =
-              currentLang === "vi"
-                ? "Khi cần cấp cứu"
-                : "When to get emergency care";
-            body.appendChild(strong);
-          }
-          const span = document.createElement("span");
-          span.textContent = item;
-          body.appendChild(span);
-          li.append(icon, body);
+          const strong = document.createElement("strong");
+          strong.textContent =
+            currentLang === "vi" ? "Khi cần cấp cứu" : "When to get emergency care";
+          body.appendChild(strong);
+          emergency.forEach((item) => {
+            const span = document.createElement("span");
+            span.textContent = item;
+            body.appendChild(span);
+          });
+          li.append(body);
           list.appendChild(li);
-        });
+        }
         if (!list.children.length) {
           const li = document.createElement("li");
           li.textContent =
