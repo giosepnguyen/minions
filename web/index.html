@@ -9780,7 +9780,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                   disabled
                   data-i18n="continue"
                 >
-                  Tiếp tục →
+                  Tiếp tục
                 </button>
               </div>
             </div>
@@ -9789,13 +9789,23 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
             <div class="check-card">
               <div class="camera-top">
                 <button
-                  class="btn btn-primary"
-                  onclick="goToAIChat()"
-                  data-i18n="continue"
+                  type="button"
+                  class="camera-back-btn"
+                  onclick="stopCamera(); openPage('home');"
+                  aria-label="Quay lại"
+                  title="Quay lại"
                 >
-                  Tiếp tục →
+                  <svg class="ui-icon" aria-hidden="true" style="transform: rotate(180deg)">
+                    <use href="#i-arrow"></use>
+                  </svg>
                 </button>
-                <span class="camera-skip">Có thể bỏ qua</span>
+                <button
+                  class="btn btn-primary camera-continue-btn"
+                  id="cameraContinueBtn"
+                  onclick="goToAIChat()"
+                >
+                  Bỏ qua
+                </button>
               </div>
               <h2 data-i18n="scanAffected">Triệu chứng ngoài da</h2>
               <p class="muted camera-sub" data-i18n="positionArea">
@@ -9803,7 +9813,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
               </p>
               <div class="photo-strip" id="photoStrip"></div>
               <div class="camera-layout">
-                <div class="camera-box" id="cameraBox">
+                <div class="camera-box" id="cameraBox" onclick="openCamera()" style="cursor:pointer">
                   <video id="cameraVideo" autoplay playsinline muted></video>
                   <img id="uploadedImage" alt="" />
                   <div class="camera-frame"></div>
@@ -9817,14 +9827,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                 </div>
                 <div class="card">
                   <div class="camera-actions">
-                    <button
-                      class="btn btn-primary"
-                      id="cameraButton"
-                      onclick="openCamera()"
-                      data-i18n="openCamera"
-                    >
-                      Open Camera
-                    </button>
                     <button
                       class="btn btn-primary"
                       id="captureButton"
@@ -9871,10 +9873,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                   <div
                     class="camera-status"
                     id="cameraStatus"
-                    data-i18n="cameraStatusOff"
-                  >
-                    Camera is currently off.
-                  </div>
+                  ></div>
                   <div
                     id="cameraErrorBox"
                     style="
@@ -9918,21 +9917,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                     </div>
                   </div>
                 </div>
-              </div>
-              <div class="action-row">
-                <button
-                  class="btn btn-secondary"
-                  onclick="
-                    stopCamera();
-                    openPage('home');
-                  "
-                  data-i18n="back"
-                >
-                  Back
-                </button>
-                <button class="btn btn-primary" onclick="goToAIChat()" data-i18n="continue">
-                  Tiếp tục →
-                </button>
               </div>
             </div>
           </section>
@@ -12571,6 +12555,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         stopCamera();
         capturedImage = "";
         capturedImages = [];
+        updateCameraContinueButton();
         if (typeof renderPhotoStrip === "function") renderPhotoStrip();
         const img = document.getElementById("uploadedImage");
         if (img) {
@@ -15034,7 +15019,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           document.getElementById("cameraBox").classList.add("camera-active");
           document.getElementById("cameraBox").classList.remove("has-image");
           document.getElementById("cameraPlaceholder").style.display = "none";
-          document.getElementById("cameraButton").style.display = "none";
           const captureBtn = document.getElementById("captureButton");
           if (captureBtn) {
             captureBtn.style.display = "inline-flex";
@@ -15128,6 +15112,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         }
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         addCapturedPhoto(canvas.toDataURL("image/jpeg", 0.75));
+        updateCameraContinueButton();
         if (capturedImages.length >= 3) stopCamera();
         setStatus(
           currentLang === "vi"
@@ -15150,15 +15135,12 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         cameraBox.classList.remove("camera-active");
         document.getElementById("cameraPlaceholder").style.display =
           cameraBox.classList.contains("has-image") ? "none" : "block";
-        document.getElementById("cameraButton").style.display = "inline-flex";
         const captureBtnOff = document.getElementById("captureButton");
         if (captureBtnOff) captureBtnOff.style.display = "none";
         document.getElementById("stopCameraButton").style.display = "none";
         document.getElementById("switchCameraBtn").style.display = "none";
         const errBox = document.getElementById("cameraErrorBox");
         if (errBox) errBox.style.display = "none";
-        document.getElementById("cameraStatus").innerText =
-          translations[currentLang].cameraStatusOff;
       }
       function handlePhotoUpload(e) {
         const file = e.target.files[0];
@@ -15174,6 +15156,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         const reader = new FileReader();
         reader.onload = function (ev) {
           addCapturedPhoto(ev.target.result);
+          updateCameraContinueButton();
           document.getElementById("cameraStatus").innerText =
             currentLang === "vi"
               ? `Đã tải ảnh (${capturedImages.length}/3).`
@@ -15204,6 +15187,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         if (placeholder) placeholder.style.display = "none";
         renderPhotoStrip();
         syncChatImageChip();
+        updateCameraContinueButton();
         if (isHealthCheckActive) saveHealthCheckDraft();
       }
       function renderPhotoStrip() {
@@ -15237,6 +15221,19 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           capture.disabled = capturedImages.length >= 3;
         }
       }
+      function updateCameraContinueButton() {
+        const btn = document.getElementById("cameraContinueBtn");
+        if (!btn) return;
+        btn.textContent =
+          capturedImages.length > 0
+            ? currentLang === "vi"
+              ? "Tiếp tục →"
+              : "Continue →"
+            : currentLang === "vi"
+              ? "Bỏ qua"
+              : "Skip";
+      }
+
       function removeCapturedPhoto(index) {
         capturedImages.splice(index, 1);
         capturedImage = capturedImages[0] || "";
@@ -15252,6 +15249,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         }
         renderPhotoStrip();
         syncChatImageChip();
+        updateCameraContinueButton();
         if (isHealthCheckActive) saveHealthCheckDraft();
       }
 
