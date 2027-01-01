@@ -15255,16 +15255,74 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
 
       /* ---------- Dán ảnh vào ô chat ---------- */
       function syncChatImageChip() {
+        const chat = document.getElementById("aiChatMessages");
         const chip = document.getElementById("chatImageChip");
-        const thumb = document.getElementById("chatImageThumb");
-        if (!chip || !thumb) return;
-        if (capturedImage) {
-          thumb.src = capturedImage;
-          chip.hidden = false;
-        } else {
-          thumb.removeAttribute("src");
-          chip.hidden = true;
+        if (chip) chip.hidden = true;
+        if (!chat) return;
+        let msg = document.getElementById("chatAttachedImagesMsg");
+        if (!capturedImage || !capturedImages.length) {
+          if (msg) msg.remove();
+          return;
         }
+        if (!msg) {
+          msg = document.createElement("div");
+          msg.id = "chatAttachedImagesMsg";
+          msg.className = "ai-msg user";
+          msg.style.display = "flex";
+          msg.style.flexWrap = "wrap";
+          msg.style.gap = "8px";
+          msg.style.alignItems = "center";
+          chat.appendChild(msg);
+        }
+        msg.replaceChildren();
+        capturedImages.forEach(function (src, index) {
+          const wrap = document.createElement("span");
+          wrap.style.position = "relative";
+          wrap.style.display = "inline-block";
+          const image = document.createElement("img");
+          image.src = src;
+          image.alt = "Ảnh " + (index + 1);
+          image.style.width = "72px";
+          image.style.height = "72px";
+          image.style.objectFit = "cover";
+          image.style.borderRadius = "10px";
+          image.style.display = "block";
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "Xóa ảnh");
+          remove.style.position = "absolute";
+          remove.style.top = "2px";
+          remove.style.right = "2px";
+          remove.style.width = "18px";
+          remove.style.height = "18px";
+          remove.style.borderRadius = "50%";
+          remove.style.border = "0";
+          remove.style.background = "rgba(15,23,42,0.75)";
+          remove.style.color = "#fff";
+          remove.style.fontSize = "12px";
+          remove.style.lineHeight = "1";
+          remove.style.cursor = "pointer";
+          remove.onclick = function () {
+            removeCapturedPhoto(index);
+          };
+          wrap.appendChild(image);
+          wrap.appendChild(remove);
+          msg.appendChild(wrap);
+        });
+        const label = document.createElement("span");
+        label.textContent =
+          capturedImages.length > 1
+            ? (currentLang === "vi"
+                ? capturedImages.length + " ảnh đã gửi"
+                : capturedImages.length + " photos sent")
+            : currentLang === "vi"
+              ? "Ảnh đã gửi"
+              : "Photo sent";
+        label.style.fontSize = "12px";
+        label.style.opacity = "0.85";
+        msg.appendChild(label);
+        chat.scrollTop = chat.scrollHeight;
       }
 
       function setCapturedImage(dataUrl) {
@@ -15371,6 +15429,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         } else {
           setTimeout(() => requestNextMockTurn(), 250);
         }
+        syncChatImageChip();
       }
       let pendingIndicatorTimer = null;
       function showTypingThen(callback) {
@@ -19596,6 +19655,11 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       #page-results .rx-warning-item-body strong,#page-results .rx-warning-item-body span{color:#fff !important}
       #page-results .rx-warning-foot{background:rgba(0,0,0,.18) !important;color:#fff !important}
       #page-results .rx-warning-foot strong,#page-results .rx-warning-foot p{color:#fff !important}
+      /* Khi kiểm tra: ẩn cột bước đánh giá, căn giữa màn hình trên máy tính */
+      @media (min-width: 1101px) {
+        body.in-check .content.assessment-mode{display:block !important;max-width:none !important;padding-left:0 !important;padding-right:0 !important}
+        body.in-check .content.assessment-mode .screen.active{grid-column:auto !important;grid-row:auto !important;min-width:0}
+      }
     </style>
     <script>
       (function () {
