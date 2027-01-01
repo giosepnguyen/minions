@@ -16932,23 +16932,74 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       function rxList(value) {
         return resultToList(value);
       }
+      function rxShortenActionText(value) {
+        let text = String(value || "").trim();
+        if (!text) return "";
+        const exact = [
+          [/^Đi khám bác sĩ trong ngày để được đánh giá và chẩn đoán chính xác nguyên nhân tiêu chảy ra máu\.?$/i, "Đi khám bác sĩ trong ngày để tìm nguyên nhân tiêu chảy ra máu."],
+          [/^Uống nhiều nước hoặc dung dịch bù nước điện giải \(Oresol\) để tránh mất nước do tiêu chảy và nôn\.?$/i, "Uống nước hoặc dung dịch bù nước điện giải (Oresol) để tránh mất nước."],
+          [/^Nghỉ ngơi nhiều hơn và ăn các món lỏng, dễ tiêu hóa như cháo loãng, súp\.?$/i, "Nghỉ ngơi và ăn món lỏng, dễ tiêu như cháo loãng, súp."],
+          [/^Không tự ý sử dụng thuốc cầm tiêu chảy hoặc thuốc kháng sinh khi chưa có chỉ định của bác sĩ\.?$/i, "Không tự dùng thuốc cầm tiêu chảy hoặc kháng sinh khi chưa có chỉ định của bác sĩ."],
+          [/^Tránh ăn các thực phẩm sống, chưa nấu chín, đồ ăn cay nóng, dầu mỡ hoặc sữa và sản phẩm từ sữa tạm thời\.?$/i, "Tránh đồ sống, chưa nấu chín, cay nóng, nhiều dầu mỡ, sữa và sản phẩm từ sữa."],
+        ];
+        for (const [re, out] of exact) {
+          if (re.test(text)) return out;
+        }
+        return text
+          .replace(/để được đánh giá và chẩn đoán chính xác nguyên nhân/gi, "để tìm nguyên nhân")
+          .replace(/Uống nhiều nước hoặc dung dịch bù nước điện giải/gi, "Uống nước hoặc dung dịch bù nước điện giải")
+          .replace(/để tránh mất nước do tiêu chảy và nôn/gi, "để tránh mất nước")
+          .replace(/Nghỉ ngơi nhiều hơn và ăn các món lỏng, dễ tiêu hóa/gi, "Nghỉ ngơi và ăn món lỏng, dễ tiêu")
+          .replace(/Không tự ý sử dụng thuốc cầm tiêu chảy hoặc thuốc kháng sinh/gi, "Không tự dùng thuốc cầm tiêu chảy hoặc kháng sinh")
+          .replace(/Tránh ăn các thực phẩm sống, chưa nấu chín, đồ ăn cay nóng, dầu mỡ/gi, "Tránh đồ sống, chưa nấu chín, cay nóng, nhiều dầu mỡ")
+          .replace(/sữa và sản phẩm từ sữa tạm thời/gi, "sữa và sản phẩm từ sữa")
+          .trim();
+      }
+      function rxIsUrgentAction(text) {
+        return /(đi khám|khám bác sĩ|khám ngay|gọi cấp cứu|đi cấp cứu|đến (bệnh viện|phòng khám|cơ sở y tế))/i.test(
+          String(text || ""),
+        );
+      }
+      function rxIsDuplicateAvoid(text) {
+        return /(không đi khám|chịu đựng.*(đi khám|khám y tế))/i.test(
+          String(text || ""),
+        );
+      }
       function renderRxGroups(targetId, action, fallbackSteps) {
         const box = document.getElementById(targetId);
         if (!box) return;
         box.replaceChildren();
+        let doItems = rxList(action.should_do || action.shouldDo)
+          .map(rxShortenActionText)
+          .filter(Boolean);
+        let avoidItems = rxList(action.should_avoid || action.shouldAvoid)
+          .map(rxShortenActionText)
+          .filter(Boolean);
+        const urgentItems = doItems.filter(rxIsUrgentAction);
+        doItems = doItems.filter((item) => !rxIsUrgentAction(item));
+        avoidItems = avoidItems.filter((item) => !rxIsDuplicateAvoid(item));
         const groups = [
           {
+            title: currentLang === "vi" ? "Cần làm ngay" : "Do this now",
+            items: urgentItems,
+            cls: "urgent",
+          },
+          {
             title: currentLang === "vi" ? "Nên làm" : "What to do",
-            items: rxList(action.should_do || action.shouldDo),
+            items: doItems,
           },
           {
             title: currentLang === "vi" ? "Nên tránh" : "What to avoid",
-            items: rxList(action.should_avoid || action.shouldAvoid),
+            items: avoidItems,
             cls: "doctor",
           },
         ];
-        if (!groups[0].items.length && !groups[1].items.length) {
-          groups[0].items = rxList(fallbackSteps);
+        if (!urgentItems.length && !doItems.length && !avoidItems.length) {
+          groups[0].items = rxList(fallbackSteps)
+            .map(rxShortenActionText)
+            .filter(Boolean);
+          groups[0].title = currentLang === "vi" ? "Nên làm" : "What to do";
+          groups[0].cls = "";
         }
         groups.forEach((group) => {
           if (!group.items.length) return;
@@ -19639,15 +19690,23 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       #page-results .result-disease-card{background:#fff !important;color:#111827 !important}
       #page-results .result-disease-name{color:#111827 !important}
       #page-results .result-disease-label{color:#1b5c49 !important}
-      #page-results .rx-action-group{padding:12px 14px;border-radius:10px;margin-top:10px}
-      #page-results .rx-action-group:not(.doctor){background:#1b5c49 !important;color:#fff !important}
-      #page-results .rx-action-group:not(.doctor) .rx-action-title{color:#fff !important}
-      #page-results .rx-action-group:not(.doctor) .rx-plan-list li{color:#fff !important}
-      #page-results .rx-action-group:not(.doctor) .rx-plan-list.do li::before{background:#fff !important}
-      #page-results .rx-action-group.doctor{background:#d97706 !important;color:#fff !important}
-      #page-results .rx-action-group.doctor .rx-action-title{color:#fff !important}
-      #page-results .rx-action-group.doctor .rx-plan-list li{color:#fff !important}
-      #page-results .rx-action-group.doctor .rx-plan-list.dont li::before{color:#fff !important}
+      /* Hành động đề xuất: nền nhạt, chữ tối, màu ở viền và tiêu đề */
+      #page-results #resultActionGroups,
+      #page-results #resultActionGroupsDetail{max-width:720px;margin-left:0;margin-right:0}
+      #page-results .rx-action-group{padding:14px 16px;border-radius:12px;margin-top:10px;border:1px solid #CFE3DA;background:#F7FBF9;color:#22332C}
+      #page-results .rx-action-group:first-child{margin-top:6px}
+      #page-results .rx-action-group .rx-action-title{margin:0 0 8px;font-size:14px;font-weight:800;letter-spacing:0;color:#1B5C49}
+      #page-results .rx-action-group .rx-plan-list{gap:8px;margin:0}
+      #page-results .rx-action-group .rx-plan-list li{padding-left:18px;font-size:14.5px;line-height:1.65;color:#22332C}
+      #page-results .rx-action-group .rx-plan-list.do li::before{background:#1B5C49}
+      #page-results .rx-action-group.urgent{background:#FFF8F7;border-color:#E9A49C}
+      #page-results .rx-action-group.urgent .rx-action-title{color:#A3261B}
+      #page-results .rx-action-group.urgent .rx-plan-list li{color:#3A2320}
+      #page-results .rx-action-group.urgent .rx-plan-list.do li::before{background:#C0392B}
+      #page-results .rx-action-group.doctor{background:#FFFBF4;border-color:#E7C58F}
+      #page-results .rx-action-group.doctor .rx-action-title{color:#8A5A00}
+      #page-results .rx-action-group.doctor .rx-plan-list li{color:#3A2E1F}
+      #page-results .rx-action-group.doctor .rx-plan-list.dont li::before{color:#B26A00}
       #page-results .rx-warning{background:#c0392b !important;color:#fff !important}
       #page-results .rx-warning-titles strong,#page-results .rx-warning-titles small{color:#fff !important}
       #page-results .rx-warning-badge{color:#fff !important;background:rgba(255,255,255,.22) !important}
@@ -19656,7 +19715,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       #page-results .rx-warning-foot{background:rgba(0,0,0,.18) !important;color:#fff !important}
       #page-results .rx-warning-foot strong,#page-results .rx-warning-foot p{color:#fff !important}
       /* Khi kiểm tra: ẩn cột bước đánh giá, căn giữa màn hình trên máy tính */
-      @media (min-width: 1101px) {
+      @media (min-width: 861px) {
         body.in-check .content.assessment-mode{display:block !important;max-width:none !important;padding-left:0 !important;padding-right:0 !important}
         body.in-check .content.assessment-mode .screen.active{grid-column:auto !important;grid-row:auto !important;min-width:0}
         body.in-check #page-camera.active{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;min-height:calc(100vh - 52px) !important}
