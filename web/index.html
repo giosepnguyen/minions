@@ -10138,10 +10138,10 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                   </button>
                   <button
                     class="btn btn-primary"
-                    onclick="showResultDetail()"
-                    data-i18n="viewAnalysis"
+                    onclick="startHealthCheck()"
+                    data-i18n="newCheck"
                   >
-                    View detailed analysis →
+                    New Check
                   </button>
                 </div>
                 <p class="result-short-note" id="resultMainNote" style="font-size:11px;color:#8A9A94;text-align:center;margin-top:18px;">
@@ -10149,97 +10149,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
                 </p>
               </div>
 
-              <!-- TRANG 2: phan tich chi tiet -->
-              <div class="result-view" id="resultViewDetail">
-                <div class="result-card rx-card">
-                  <div class="result-section-label">
-                    <span class="dot"></span> <span>Phân tích</span>
-                  </div>
-                  <div class="result-explain" id="resultExplanation">-</div>
-                </div>
-
-                <div class="result-card rx-card" id="resultEvidenceDetailCard">
-                  <div class="result-section-label">
-                    <span class="dot"></span> <span>Cơ sở đánh giá</span>
-                  </div>
-                  <div id="resultEvidenceBodyDetail"></div>
-                </div>
-
-                <div class="result-card rx-card" id="resultDetailInfoCard">
-                  <div class="result-section-label">
-                    <span class="dot"></span>
-                    <span>Thông tin chi tiết về tình trạng này</span>
-                  </div>
-                  <div id="resultDetailInfo"></div>
-                </div>
-
-                <div class="result-card rx-card" id="resultSourcesCard">
-                  <div class="result-section-label">
-                    <span class="dot"></span> <span>Nguồn tham khảo uy tín</span>
-                  </div>
-                  <ul class="result-source-list" id="resultSources"></ul>
-                </div>
-
-                <div class="rx-hosp" id="resultHospitalCard">
-                  <h3 id="resultHospitalTitle">
-                    Bệnh viện có thể khám tình trạng này
-                  </h3>
-                  <p class="rx-hosp-sub" id="resultHospitalSub">
-                    Gợi ý theo chuyên khoa phù hợp — chỉ để tham khảo.
-                  </p>
-                  <div id="resultHospitalList"></div>
-                  <button
-                    class="hx-link"
-                    id="resultHospitalAll"
-                    onclick="tryNavigate('nearby')"
-                  >
-                    Xem tất cả bệnh viện →
-                  </button>
-                </div>
-
-                <div class="result-action-card rx-card">
-                  <div class="result-section-label">
-                    <span class="dot action"></span>
-                    <span data-i18n="recommendedAction">Hành động đề xuất</span>
-                  </div>
-                  <div id="resultActionGroupsDetail"></div>
-                  <ul class="result-action-list" id="resultAction" hidden></ul>
-                </div>
-
-                <div class="result-card" id="facilitiesCard" style="display: none">
-                  <div class="result-section-label">
-                    <span class="dot warn"></span>
-                    <span data-i18n="nearbyFacilities"
-                      >Nearby emergency facilities</span
-                    >
-                  </div>
-                  <div id="resultFacilities"></div>
-                </div>
-
-                <div class="disclaimer" id="resultDisclaimer" hidden>
-                  <svg class="ui-icon" style="flex-shrink: 0; color: #92400e">
-                    <use href="#i-warning"></use>
-                  </svg>
-                  <span class="disclaimer-text"></span>
-                </div>
-
-                <div class="action-row">
-                  <button
-                    class="btn btn-secondary"
-                    onclick="showResultMain()"
-                    data-i18n="backToResult"
-                  >
-                    ← Back to result
-                  </button>
-                  <button
-                    class="btn btn-primary"
-                    onclick="startHealthCheck()"
-                    data-i18n="newCheck"
-                  >
-                    New Check
-                  </button>
-                </div>
-              </div>
             </div>
           </section>
 
@@ -16716,7 +16625,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           (currentLang === "vi"
             ? "Một số thông tin trả về còn thiếu. Vui lòng thử lại hoặc hoàn tất câu hỏi để xem kết quả."
             : "Some response information is missing. Please try again or complete the questions to view a result.");
-        document.getElementById("resultExplanation").textContent = explanationText;
+        const explanationEl = document.getElementById("resultExplanation");
+        if (explanationEl) explanationEl.textContent = explanationText;
         const evidenceBody = document.getElementById("resultEvidenceBody");
         const evidenceCard = document.getElementById("rxEvidenceCard");
         const analysisKey = String(
@@ -16755,11 +16665,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           whyFallback,
         );
         renderRxGroups("resultActionGroups", jsonAction, result.recommended_action);
-        renderRxGroups(
-          "resultActionGroupsDetail",
-          jsonAction,
-          result.recommended_action,
-        );
         renderRxWarnings(jsonAction, result.warning_signs);
         renderRxSources(jsonAction);
         renderRxDetailInfo(result);
@@ -17345,14 +17250,14 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           currentLang === "vi"
             ? "Không tải được kết quả"
             : "Result unavailable";
-        document.getElementById("resultExplanation").textContent = message;
+        const explanationErrEl = document.getElementById("resultExplanation");
+        if (explanationErrEl) explanationErrEl.textContent = message;
         const retry =
           currentLang === "vi"
             ? "Bạn có thể quay lại và thử gửi lại câu trả lời."
             : "You can go back and submit your answers again.";
         document.getElementById("resultAction").textContent = retry;
         document.getElementById("resultActionGroups").textContent = retry;
-        document.getElementById("resultActionGroupsDetail").textContent = retry;
         document.getElementById("resultActionShort").textContent = retry;
         const note = document.querySelector(".result-disease-note");
         if (note) {
@@ -17412,12 +17317,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       }
       function showResultMain() {
         document.getElementById("resultViewMain").classList.add("active");
-        document.getElementById("resultViewDetail").classList.remove("active");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-      function showResultDetail() {
-        document.getElementById("resultViewMain").classList.remove("active");
-        document.getElementById("resultViewDetail").classList.add("active");
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
@@ -19691,29 +19590,30 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
       #page-results .result-disease-name{color:#111827 !important}
       #page-results .result-disease-label{color:#1b5c49 !important}
       /* Hành động đề xuất: nền nhạt, chữ tối, màu ở viền và tiêu đề */
-      #page-results #resultActionGroups,
-      #page-results #resultActionGroupsDetail{max-width:720px;margin-left:0;margin-right:0}
-      #page-results .rx-action-group{padding:14px 16px;border-radius:12px;margin-top:10px;border:1px solid #CFE3DA;background:#F7FBF9;color:#22332C}
+      #page-results #resultActionGroups{margin:6px -16px 0;width:auto;max-width:none}
+      #page-results .rx-action-group{box-sizing:border-box;width:100%;padding:14px 16px;border-radius:12px;margin-top:10px;border:1px solid #2E5C49;background:#FFFFFF;color:#1F2A26}
       #page-results .rx-action-group:first-child{margin-top:6px}
-      #page-results .rx-action-group .rx-action-title{margin:0 0 8px;font-size:14px;font-weight:800;letter-spacing:0;color:#1B5C49}
+      #page-results .rx-action-group .rx-action-title{margin:0 0 8px;font-size:14px;font-weight:800;letter-spacing:0;color:#2E5C49}
       #page-results .rx-action-group .rx-plan-list{gap:8px;margin:0}
-      #page-results .rx-action-group .rx-plan-list li{padding-left:18px;font-size:14.5px;line-height:1.65;color:#22332C}
-      #page-results .rx-action-group .rx-plan-list.do li::before{background:#1B5C49}
-      #page-results .rx-action-group.urgent{background:#FFF8F7;border-color:#E9A49C}
-      #page-results .rx-action-group.urgent .rx-action-title{color:#A3261B}
-      #page-results .rx-action-group.urgent .rx-plan-list li{color:#3A2320}
-      #page-results .rx-action-group.urgent .rx-plan-list.do li::before{background:#C0392B}
-      #page-results .rx-action-group.doctor{background:#FFFBF4;border-color:#E7C58F}
-      #page-results .rx-action-group.doctor .rx-action-title{color:#8A5A00}
-      #page-results .rx-action-group.doctor .rx-plan-list li{color:#3A2E1F}
-      #page-results .rx-action-group.doctor .rx-plan-list.dont li::before{color:#B26A00}
-      #page-results .rx-warning{background:#c0392b !important;color:#fff !important}
-      #page-results .rx-warning-titles strong,#page-results .rx-warning-titles small{color:#fff !important}
-      #page-results .rx-warning-badge{color:#fff !important;background:rgba(255,255,255,.22) !important}
-      #page-results .rx-warning-list li{background:transparent !important;box-shadow:none !important;color:#fff !important;padding:6px 0 !important;border-radius:0 !important}
-      #page-results .rx-warning-item-body strong,#page-results .rx-warning-item-body span{color:#fff !important}
-      #page-results .rx-warning-foot{background:rgba(0,0,0,.18) !important;color:#fff !important}
-      #page-results .rx-warning-foot strong,#page-results .rx-warning-foot p{color:#fff !important}
+      #page-results .rx-action-group .rx-plan-list li{padding-left:18px;font-size:14.5px;line-height:1.65;color:#1F2A26}
+      #page-results .rx-action-group .rx-plan-list.do li::before{background:#2E5C49}
+      #page-results .rx-action-group.urgent{background:#FDECEA;border-color:#B3261E}
+      #page-results .rx-action-group.urgent .rx-action-title{color:#7A1C16}
+      #page-results .rx-action-group.urgent .rx-plan-list li{color:#7A1C16}
+      #page-results .rx-action-group.urgent .rx-plan-list.do li::before{background:#B3261E}
+      #page-results .rx-action-group.doctor{background:#FFFFFF;border-color:#B7791F}
+      #page-results .rx-action-group.doctor .rx-action-title{color:#8A4B00}
+      #page-results .rx-action-group.doctor .rx-plan-list li{color:#1F2A26}
+      #page-results .rx-action-group.doctor .rx-plan-list.dont li::before{color:#B7791F}
+      #page-results .rx-warning{background:#FDECEA !important;border:1px solid #B3261E !important;color:#7A1C16 !important}
+      #page-results .rx-warning-titles strong{color:#7A1C16 !important}
+      #page-results .rx-warning-titles small{color:#9A4A42 !important}
+      #page-results .rx-warning-badge{color:#FFFFFF !important;background:#B3261E !important}
+      #page-results .rx-warning-list li{background:transparent !important;box-shadow:none !important;color:#7A1C16 !important;padding:6px 0 !important;border-radius:0 !important}
+      #page-results .rx-warning-item-body strong,#page-results .rx-warning-item-body span{color:#7A1C16 !important}
+      #page-results .rx-warning-item-icon{background:#FFFFFF !important;color:#B3261E !important}
+      #page-results .rx-warning-foot{background:rgba(179,38,30,.08) !important;color:#7A1C16 !important}
+      #page-results .rx-warning-foot strong,#page-results .rx-warning-foot p{color:#7A1C16 !important}
       /* Khi kiểm tra: ẩn cột bước đánh giá, căn giữa màn hình trên máy tính */
       @media (min-width: 861px) {
         body.in-check .content.assessment-mode{display:block !important;max-width:none !important;padding-left:0 !important;padding-right:0 !important}
