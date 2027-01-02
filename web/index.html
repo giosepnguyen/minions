@@ -16655,8 +16655,6 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           });
           evidenceDetail.appendChild(list);
         }
-        document.getElementById("resultAction").textContent =
-          result.recommended_action || "";
         setResultList(
           "resultAnalysisList",
           result.supporting_factors.length
@@ -17256,9 +17254,10 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
           currentLang === "vi"
             ? "Bạn có thể quay lại và thử gửi lại câu trả lời."
             : "You can go back and submit your answers again.";
-        document.getElementById("resultAction").textContent = retry;
-        document.getElementById("resultActionGroups").textContent = retry;
-        document.getElementById("resultActionShort").textContent = retry;
+        const actionGroupsErr = document.getElementById("resultActionGroups");
+        if (actionGroupsErr) actionGroupsErr.textContent = retry;
+        const actionShortErr = document.getElementById("resultActionShort");
+        if (actionShortErr) actionShortErr.textContent = retry;
         const note = document.querySelector(".result-disease-note");
         if (note) {
           note.textContent =
