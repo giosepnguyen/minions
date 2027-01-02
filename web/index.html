@@ -16713,6 +16713,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
 
         const facCard = document.getElementById("facilitiesCard");
         const facBox = document.getElementById("resultFacilities");
+        if (facCard && facBox) {
         const facilities = Array.isArray(result.emergency_facilities)
           ? result.emergency_facilities.filter(
               (f) => f && typeof f === "object",
@@ -16766,6 +16767,7 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         } else {
           facCard.style.display = "none";
           facBox.innerHTML = "";
+        }
         }
 
         document.getElementById("resultAnswers").innerText =
@@ -17269,7 +17271,8 @@ body.is-chat #page-ai-chat .action-row{display:none !important}
         ["resultWarnings", "resultAnalysisList"].forEach(
           (id) => document.getElementById(id)?.replaceChildren(),
         );
-        document.getElementById("facilitiesCard").style.display = "none";
+        const facCardErr = document.getElementById("facilitiesCard");
+        if (facCardErr) facCardErr.style.display = "none";
         const hospCardOnError = document.getElementById("resultHospitalCard");
         if (hospCardOnError) hospCardOnError.style.display = "none";
         const retryRow = document.getElementById("resultErrorRetryRow");
